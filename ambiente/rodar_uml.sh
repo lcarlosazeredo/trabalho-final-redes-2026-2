@@ -14,4 +14,5 @@ CMDF=/tmp/uml_cmd_${ID}.sh
 TMPDIR=/dev/shm "$UML" mem=$MEM rootfstype=hostfs rootflags=/ rw \
     init="$AQUI/uml_init.sh" uml_cmd="$CMDF" con=null con0=null,fd:2 > /tmp/uml_${ID}.console 2>&1 || true
 cat "${CMDF%.sh}.log"
-tail -1 "${CMDF%.sh}.log" | grep -q '^rc=0$'
+cat "${CMDF%.sh}.rc"
+grep -q '^rc=0$' "${CMDF%.sh}.rc"

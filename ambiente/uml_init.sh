@@ -10,7 +10,7 @@ mount -t tmpfs tmpfs /dev/shm 2>/dev/null
 ip link set lo up
 CMD=$(sed -n 's/.*uml_cmd=\([^ ]*\).*/\1/p' /proc/cmdline)
 bash "$CMD" > "${CMD%.sh}.log" 2>&1
-echo "rc=$?" >> "${CMD%.sh}.log"
+echo "rc=$?" > "${CMD%.sh}.rc"
 sync
 echo o > /proc/sysrq-trigger
 poweroff -f
