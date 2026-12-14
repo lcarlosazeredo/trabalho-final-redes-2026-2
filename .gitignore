@@ -221,3 +221,16 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---- trabalho (ig_starter)
+
+# dados e graficos gerados pelos experimentos
+ig_starter/dados/
+*.png
+
+# LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
