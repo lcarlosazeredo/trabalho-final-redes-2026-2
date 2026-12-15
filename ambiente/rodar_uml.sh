@@ -9,10 +9,11 @@ MEM=${MEM:-1536M}
 AQUI=$(cd "$(dirname "$0")" && pwd)
 WD=$1; shift
 ID=$(date +%s%N)
-CMDF=/tmp/uml_cmd_${ID}.sh
+mkdir -p /tmp/uml   # fora de /tmp/*.log, que o "mn -c" apaga
+CMDF=/tmp/uml/cmd_${ID}.sh
 { echo "cd '$WD'"; echo "$*"; } > "$CMDF"
 TMPDIR=/dev/shm "$UML" mem=$MEM rootfstype=hostfs rootflags=/ rw \
-    init="$AQUI/uml_init.sh" uml_cmd="$CMDF" con=null con0=null,fd:2 > /tmp/uml_${ID}.console 2>&1 || true
+    init="$AQUI/uml_init.sh" uml_cmd="$CMDF" con=null con0=null,fd:2 > /tmp/uml/console_${ID}.txt 2>&1 || true
 cat "${CMDF%.sh}.log"
 cat "${CMDF%.sh}.rc"
 grep -q '^rc=0$' "${CMDF%.sh}.rc"
