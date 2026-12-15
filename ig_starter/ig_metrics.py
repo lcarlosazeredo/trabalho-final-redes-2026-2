@@ -122,7 +122,8 @@ def detect_backoffs(t, cwnd, ssthresh=None, drop_frac: float = 0.2,
     valor ficou abaixo da cwnd anterior. No Linux a cwnd cai aos poucos durante a
     recuperacao (PRR, RFC 6937), por isso a mudanca de ssthresh e o sinal confiavel.
     Uma mudanca de ssthresh para cima da cwnd e um "undo" (recuperacao espuria) e e
-    ignorada. Sem ssthresh, cai para a regra cwnd[k] < (1 - drop_frac) cwnd[k-1].
+    ignorada. Alem disso, todo trecho de queda continua da cwnd com queda total maior que
+    drop_frac conta como reducao (cobre ssthresh repetido e dados sem ssthresh).
 
     Uma reducao em que a cwnd chega a <= timeout_cwnd nas amostras seguintes e um
     timeout (RTO) e vai para a segunda lista.
@@ -142,10 +143,24 @@ def detect_backoffs(t, cwnd, ssthresh=None, drop_frac: float = 0.2,
             if mudou and ss[k] < cw[k - 1]:
                 eventos.append(k)
             anterior = ss[k]
-    else:
-        for k in range(1, t.size):
-            if cw[k] < (1.0 - drop_frac) * cw[k - 1]:
+    # Quedas da cwnd. Num dente de serra regular o ssthresh novo pode ser IGUAL ao anterior
+    # (mesmo pico a cada ciclo) e a mudanca de ssthresh nao aparece; mas em congestion
+    # avoidance a cwnd so diminui numa reducao. Cada trecho de queda (que pode durar ~1 RTT
+    # por causa do PRR) com queda total > drop_frac vira um evento, se ja nao houver uma
+    # mudanca de ssthresh nesse trecho.
+    k = 1
+    while k < t.size:
+        if cw[k] < cw[k - 1]:
+            pico = cw[k - 1]
+            j = k
+            while j + 1 < t.size and cw[j + 1] <= cw[j]:
+                j += 1
+            if cw[j] < (1.0 - drop_frac) * pico and not any(k - 5 <= e <= j for e in eventos):
                 eventos.append(k)
+            k = j + 1
+        else:
+            k += 1
+    eventos.sort()
 
     reducoes, timeouts = [], []
     for i, k in enumerate(eventos):
