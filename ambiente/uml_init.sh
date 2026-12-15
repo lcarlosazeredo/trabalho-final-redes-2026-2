@@ -1,7 +1,8 @@
 #!/bin/bash
 # init (PID 1) do kernel UML: monta o basico, roda o comando pedido e desliga.
-# O comando vem em /tmp/uml_cmd_<id>.sh (escrito pelo rodar_uml.sh no host).
+# O comando vem em /tmp/uml/cmd_<id>.sh (escrito pelo rodar_uml.sh no host).
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export SHELL=/bin/bash HOME=/root LANG=C.UTF-8
 mount -t proc proc /proc
 mount -t sysfs sys /sys
 mount -t tmpfs tmpfs /run
