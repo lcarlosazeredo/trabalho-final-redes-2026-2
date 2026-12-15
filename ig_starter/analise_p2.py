@@ -63,8 +63,11 @@ def analisa_rodada(run: str, warmup: float) -> tuple[dict, pd.DataFrame]:
     q, bw, rtt = a["buffer"], a["bw"], meta["rtt_prop_ms_por_fluxo"][0]
     ping = load_ping(os.path.join(run, "ping.txt"), float(meta["inicio_epoch"]))
     fila = pd.read_csv(os.path.join(run, "queue.csv"))
-    ping = ping[ping["t_s"] >= warmup]
-    fila_w = fila[fila["t_s"] >= warmup]
+    # so o intervalo com o fluxo ativo: o ping e o monitor da fila seguem por ~1 s depois
+    # que o iperf3 termina, com a fila vazia, e puxariam a media e o minimo para 20 ms
+    t_fim = df["t_s"].max() - 1.0
+    ping = ping[(ping["t_s"] >= warmup) & (ping["t_s"] <= t_fim)]
+    fila_w = fila[(fila["t_s"] >= warmup) & (fila["t_s"] <= t_fim)]
     # O ping -D carimba a RESPOSTA; o pacote entrou na fila do gargalo um RTT antes,
     # mais o atraso de propagacao aplicado na saida de h1. A fila que ele encontrou e a
     # amostra imediatamente anterior a esse instante.
