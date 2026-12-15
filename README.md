@@ -34,6 +34,15 @@ na máquina ou em uma máquina virtual.
 Cada integrante deverá verificar a compatibilidade do ambiente e
 registrar as versões utilizadas em seus experimentos.
 
+### 2.1. Ambiente das rodadas do relatório
+
+As rodadas usadas no relatório foram feitas numa máquina Ubuntu 24.04.5 (4 vCPUs)
+cujo kernel não tem `sch_netem`, `sch_red` nem `tcp_scalable` e não carrega módulos.
+Nela, o Mininet roda dentro de um kernel Linux 6.18 compilado em modo usuário (UML),
+com os mesmos pacotes do Ubuntu 24.04 (Mininet 2.3.0, iperf3 3.16, Python 3.12.3) e a
+bridge do Linux como switch (`--switch lxbr`). Detalhes em
+[`ambiente/README.md`](ambiente/README.md).
+
 ## 3. Configuração do ambiente
 
 ### 3.1. Instalação do Ubuntu pelo WSL2
@@ -184,7 +193,29 @@ https://github.com/danielsadoc/trabalho-redes-ig
 ## 6. Licenciamento
 
 - Código desenvolvido pelo grupo: MIT.
-- Dados experimentais: CC BY 4.0 (licença a ser adicionada).
+- Dados experimentais: CC BY 4.0 (`ig_starter/dados/LICENSE`).
 
 O código fornecido por terceiros mantém suas respectivas condições
 de uso e autoria.
+
+## 7. Estrutura do repositório
+
+| pasta | conteúdo |
+|---|---|
+| `ig_starter/` | código fornecido + `run_p2.sh`, `analise_p2.py` e `plot_all.sh` |
+| `ambiente/` | verificação do ambiente (Parte 1) e execução dentro de um kernel UML |
+| `relatorio/` | relatório em LaTeX (`make -C relatorio`) |
+| `slides/` | slides em LaTeX/Beamer (`make -C slides`) |
+
+## 8. Como reproduzir
+
+```bash
+cd ig_starter
+sudo ./run_p2.sh      # Parte 2: q = 20 e q = 100, 3 repetições (~25 min)
+./plot_all.sh         # regenera figuras/ e resultados/ a partir de dados/, sem Mininet
+```
+
+Sem Open vSwitch, use `SWITCH=lxbr`; para outro interpretador, `PY=python3.12`.
+Cada rodada grava em `ig_starter/dados/...` os CSVs brutos (`t_s, flow_id, cc, cwnd_pkts,
+ssthresh_pkts, srtt_ms, bytes_acked`), a fila, o ping e um `metadata.json` com kernel,
+versões, comandos `tc`, parâmetros, data e commit.
