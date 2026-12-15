@@ -1,0 +1,14 @@
+data: 2026-12-15T14:13:35+00:00
+kernel: 6.18.0
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+cpus: 1
+mininet: 2.3.0
+iperf3: iperf 3.16 (cJSON 1.7.15)
+python: Python 3.12.3
+algoritmos: reno bbr bic cubic westwood htcp scalable
+qdisc netem: ok
+qdisc red: ok
+qdisc codel: ok
+qdisc fq_codel: ok
+qdisc pfifo: ok
+tcp_no_metrics_save=1
