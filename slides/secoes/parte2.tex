@@ -1,0 +1,76 @@
+\section{Parte 2: bufferbloat}
+
+\begin{frame}{Montagem e conta de sanidade}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{itemize}
+\item 1 fluxo Reno, $C = \SI{1,5}{Mb/s}$, RTT$_{\text{prop}} = \SI{20}{ms}$
+\item $q \in \{20, 100\}$ pacotes, \SI{200}{s}, 3 repetições cada
+\item buffer: \texttt{pfifo limit $q$} sob HTB em \texttt{s1-eth2}
+\item atraso: \texttt{netem} em \texttt{h1-eth0} (TCP Small Queues)
+\end{itemize}
+\column{0.5\textwidth}
+\begin{block}{Antes de rodar}
+1 pacote na fila $= 1500 \cdot 8 / 1{,}5\,\text{Mb/s} = \SI{8}{ms}$\\[2pt]
+RTT $\in [20,\; 20 + 8q]$ ms\\
+$q = 20$: até \SI{180}{ms}; \quad $q = 100$: até \SI{820}{ms}\\[2pt]
+BDP $= 2{,}5$ pacotes
+\end{block}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Dente de serra, fila e RTT}
+\centering
+\includegraphics[height=0.78\textheight]{p2-q100}\hfill
+\includegraphics[height=0.78\textheight]{p2-q20}\\
+\small $q = 100$ (esq.) e $q = 20$ (dir.): o máximo da fila bate com $q$
+\end{frame}
+
+\begin{frame}{Resultados (3 repetições, IC 95\%)}
+\centering\small
+\begin{tabular}{lcc}
+\toprule
+ & $q = 20$ & $q = 100$ \\
+\midrule
+RTT médio do ping (ms)   & $133{,}6 \pm 0{,}2$ & $603{,}8 \pm 3{,}7$ \\
+desvio do RTT (ms)       & $25{,}4 \pm 0{,}5$  & $109{,}8 \pm 1{,}8$ \\
+vazão (Mb/s)             & $1{,}4265$ & $1{,}4269$ \\
+pico / vale da cwnd      & $22{,}1$ / $11{,}0$ & $96{,}0$ / $47{,}9$ \\
+vale / pico ($\beta$)    & $0{,}498$ & $0{,}499$ \\
+BDP $+ q$                & $22{,}5$ & $102{,}5$ \\
+duração do dente (s)     & $1{,}68$ (prev. 1,58) & $28{,}8$ (prev. 28,2) \\
+\bottomrule
+\end{tabular}
+\vfill
+\begin{itemize}\small
+\item vazão igual e $= C$ (máx. de \emph{goodput}: $1{,}5 \times 1448/1514 = 1{,}435$)
+\item pico 6\% abaixo de BDP$+q$ com $q = 100$: \textasciitilde 7 pings ocupam a fila
+\end{itemize}
+\end{frame}
+
+\begin{frame}{RTT $\times$ ocupação da fila}
+\begin{columns}[c]
+\column{0.55\textwidth}
+\includegraphics[width=\linewidth]{p2-rtt-fila}
+\column{0.45\textwidth}
+\begin{itemize}\small
+\item RTT $\approx 20 + Q \cdot 8$ ms
+\item inclinação medida: 7,5 ms/pacote ($q = 100$), 6,9 ($q = 20$)
+\item por quê não 8? pings (98 bytes) também ocupam lugares na \texttt{pfifo}:
+      $8 \times 93/100 \approx 7{,}5$
+\item a fila \alert{nunca esvaziou}: RTT mínimo de 77 e 379 ms
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Conclusões da Parte 2}
+\begin{itemize}
+\item Buffer grande \alert{não aumenta a vazão}: o enlace já está sempre ocupado
+\item Só aumenta o atraso: $4{,}5\times$ no RTT médio de $q = 20$ para $q = 100$
+\item Buffer mínimo para um fluxo Reno: $B = \text{RTT} \cdot C = 2{,}5$ pacotes
+      (depois da perda a janela $(\text{BDP}+B)/2$ ainda enche o cano)
+\item Mecanismo: o Reno reduz a janela por \alert{perda}, não por RTT alto;
+      o RTT alto é consequência da fila cheia
+\item Para a Parte 4: capacidade em pacotes $c = \text{BDP} + B$
+\end{itemize}
+\end{frame}
