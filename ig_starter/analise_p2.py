@@ -21,22 +21,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
-from scipy import stats  # noqa: E402
 
+from estatistica import ic95  # noqa: E402
 from ig_metrics import detect_backoffs, load_run, throughput_mbps  # noqa: E402
 from plot_cwnd import load_ping  # noqa: E402
 
 MTU_BITS = 1500 * 8
-
-
-def ic95(valores) -> tuple[float, float]:
-    """Media e meia-largura do IC de 95% (t de Student)."""
-    v = np.asarray(valores, float)
-    v = v[np.isfinite(v)]
-    if v.size < 2:
-        return float(v.mean()) if v.size else float("nan"), float("nan")
-    h = stats.t.ppf(0.975, v.size - 1) * v.std(ddof=1) / np.sqrt(v.size)
-    return float(v.mean()), float(h)
 
 
 def dente_de_serra(df: pd.DataFrame, warmup: float) -> pd.DataFrame:
