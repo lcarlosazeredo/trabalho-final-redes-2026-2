@@ -117,17 +117,46 @@ def detect_backoffs(t, cwnd, ssthresh=None, drop_frac: float = 0.2,
                     timeout_cwnd: int = 2) -> tuple[np.ndarray, np.ndarray]:
     """Detecta reducoes de janela de UM fluxo.
 
-    Parametros: t, cwnd (e opcionalmente ssthresh) de um fluxo, na ordem do CSV.
-    Regra sugerida: ha uma reducao na amostra k se ssthresh mudou, ou se
-    cwnd[k] < (1 - drop_frac) cwnd[k-1]. Atencao: no Linux a cwnd cai aos poucos durante
-    a recuperacao (PRR, RFC 6937), ao longo de ~1 RTT; amostrando a cada 10 ms, a queda
-    entre duas amostras seguidas costuma ser pequena. A mudanca de ssthresh e o sinal
-    mais confiavel. Uma reducao para cwnd <= timeout_cwnd e um timeout.
+    Regra: ha uma reducao na amostra k se o ssthresh mudou em relacao a ultima amostra
+    valida (ou apareceu pela primeira vez, que e a saida do slow start por perda) e o novo
+    valor ficou abaixo da cwnd anterior. No Linux a cwnd cai aos poucos durante a
+    recuperacao (PRR, RFC 6937), por isso a mudanca de ssthresh e o sinal confiavel.
+    Uma mudanca de ssthresh para cima da cwnd e um "undo" (recuperacao espuria) e e
+    ignorada. Sem ssthresh, cai para a regra cwnd[k] < (1 - drop_frac) cwnd[k-1].
+
+    Uma reducao em que a cwnd chega a <= timeout_cwnd nas amostras seguintes e um
+    timeout (RTO) e vai para a segunda lista.
 
     Devolve (t_reducoes, t_timeouts), dois arrays de instantes em segundos.
     """
-    # TODO (Parte 4, pergunta 4.3)
-    raise NotImplementedError
+    t = np.asarray(t, float)
+    cw = np.asarray(cwnd, float)
+    eventos: list[int] = []
+    if ssthresh is not None and np.isfinite(np.asarray(ssthresh, float)).any():
+        ss = np.asarray(ssthresh, float)
+        anterior = np.nan
+        for k in range(1, t.size):
+            if not np.isfinite(ss[k]):
+                continue
+            mudou = not np.isfinite(anterior) or ss[k] != anterior
+            if mudou and ss[k] < cw[k - 1]:
+                eventos.append(k)
+            anterior = ss[k]
+    else:
+        for k in range(1, t.size):
+            if cw[k] < (1.0 - drop_frac) * cw[k - 1]:
+                eventos.append(k)
+
+    reducoes, timeouts = [], []
+    for k in eventos:
+        # olha as amostras seguintes ate a proxima reducao (no maximo 50 amostras)
+        fim = min(t.size, k + 50)
+        janela = cw[k:fim]
+        if np.nanmin(janela) <= timeout_cwnd:
+            timeouts.append(t[k])
+        else:
+            reducoes.append(t[k])
+    return np.asarray(reducoes), np.asarray(timeouts)
 
 
 def sync_estimate(backoffs: list[tuple[float, str]], n: int, delta: float) -> tuple[float, float]:
