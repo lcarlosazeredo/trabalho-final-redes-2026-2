@@ -148,9 +148,9 @@ def detect_backoffs(t, cwnd, ssthresh=None, drop_frac: float = 0.2,
                 eventos.append(k)
 
     reducoes, timeouts = [], []
-    for k in eventos:
+    for i, k in enumerate(eventos):
         # olha as amostras seguintes ate a proxima reducao (no maximo 50 amostras)
-        fim = min(t.size, k + 50)
+        fim = min(t.size, k + 50, eventos[i + 1] if i + 1 < len(eventos) else t.size)
         janela = cw[k:fim]
         if np.nanmin(janela) <= timeout_cwnd:
             timeouts.append(t[k])
