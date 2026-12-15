@@ -27,6 +27,8 @@ import argparse
 import csv
 import re
 import signal
+import socket
+import struct
 import subprocess
 import sys
 import time
@@ -73,6 +75,79 @@ def parse_ss(output: str, sport: int | None) -> list[dict]:
     return found
 
 
+# ----------------------------------------------------------------------------- netlink
+# Consulta direta ao kernel por sock_diag (o mesmo mecanismo que o `ss` usa), sem criar
+# um processo por amostra. Em maquinas lentas (ou em kernel UML) criar o processo `ss` a
+# cada 10 ms custa mais que o proprio intervalo e a amostragem cai para ~15 Hz.
+_SOCK_DIAG_BY_FAMILY = 20
+_NLM_F_REQUEST, _NLM_F_DUMP = 0x1, 0x300
+_NLMSG_DONE, _NLMSG_ERROR = 3, 2
+_INET_DIAG_INFO, _INET_DIAG_CONG = 2, 4
+_TCP_ESTABLISHED = 1
+_SSTHRESH_INF = 0x7FFFFFFF  # TCP_INFINITE_SSTHRESH: ainda em slow start, sem ssthresh
+
+
+class NetlinkSampler:
+    """Le cwnd, ssthresh, srtt, bytes_acked e o algoritmo de cada socket TCP para --dst."""
+
+    def __init__(self, dst: str, sport: int | None):
+        self.dst = socket.inet_aton(dst)
+        self.sport = sport
+        self.sock = socket.socket(socket.AF_NETLINK, socket.SOCK_DGRAM, socket.NETLINK_SOCK_DIAG)
+        ext = (1 << (_INET_DIAG_INFO - 1)) | (1 << (_INET_DIAG_CONG - 1))
+        sockid = struct.pack("!HH16s16sI8s", sport or 0, 0, b"", b"", 0, b"\xff" * 8)
+        req = struct.pack("=BBBxI", socket.AF_INET, socket.IPPROTO_TCP, ext,
+                          1 << _TCP_ESTABLISHED) + sockid
+        self.msg = struct.pack("=IHHII", 16 + len(req), _SOCK_DIAG_BY_FAMILY,
+                               _NLM_F_REQUEST | _NLM_F_DUMP, 1, 0) + req
+
+    def sample(self) -> list[dict]:
+        self.sock.send(self.msg)
+        found = []
+        while True:
+            data = self.sock.recv(65536)
+            off = 0
+            while off + 16 <= len(data):
+                ln, typ = struct.unpack_from("=IH", data, off)
+                if typ in (_NLMSG_DONE, _NLMSG_ERROR):
+                    return found
+                row = self._parse(data[off + 16: off + ln])
+                if row:
+                    found.append(row)
+                off += (ln + 3) & ~3
+
+    def _parse(self, msg: bytes) -> dict | None:
+        # inet_diag_msg: family, state, timer, retrans, sockid (48 bytes), 5 x u32
+        sport, _dport = struct.unpack_from("!HH", msg, 4)
+        dst = msg[24:28]
+        if dst != self.dst or (self.sport is not None and sport != self.sport):
+            return None
+        info, cc = None, ""
+        off = 72
+        while off + 4 <= len(msg):
+            rlen, rtype = struct.unpack_from("=HH", msg, off)
+            if rlen < 4:
+                break
+            payload = msg[off + 4: off + rlen]
+            if rtype == _INET_DIAG_INFO:
+                info = payload
+            elif rtype == _INET_DIAG_CONG:
+                cc = payload.split(b"\0", 1)[0].decode()
+            off += (rlen + 3) & ~3
+        if info is None or len(info) < 128:
+            return None
+        rtt_us, _rttvar, ssthresh, cwnd = struct.unpack_from("=IIII", info, 68)
+        (bytes_acked,) = struct.unpack_from("=Q", info, 120)
+        return {
+            "flow_id": str(sport),
+            "cc": cc,
+            "cwnd_pkts": str(cwnd),
+            "ssthresh_pkts": "" if ssthresh >= _SSTHRESH_INF else str(ssthresh),
+            "srtt_ms": f"{rtt_us / 1000:.3f}",
+            "bytes_acked": str(bytes_acked),
+        }
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dst", required=True, help="IP do receptor")
@@ -83,6 +158,8 @@ def main() -> None:
     ap.add_argument("--interval", type=float, default=0.01, help="periodo de amostragem em s (padrao 0.01)")
     ap.add_argument("--duration", type=float, default=60.0, help="tempo maximo de coleta em s")
     ap.add_argument("--t0", type=float, default=None, help="instante de referencia (epoch); padrao: agora")
+    ap.add_argument("--metodo", choices=["netlink", "ss"], default="netlink",
+                    help="netlink (sock_diag direto, padrao) ou ss (um processo `ss -tin` por amostra)")
     args = ap.parse_args()
 
     t0 = args.t0 if args.t0 is not None else time.time()
@@ -96,6 +173,7 @@ def main() -> None:
     signal.signal(signal.SIGINT, _stop)
 
     cmd = ["ss", "-tin", "state", "established", "dst", args.dst]
+    sampler = NetlinkSampler(args.dst, args.sport) if args.metodo == "netlink" else None
     fields = ["t_s", "flow_id", "cc", "cwnd_pkts", "ssthresh_pkts", "srtt_ms", "bytes_acked"]
     with open(args.out, "w", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=fields)
@@ -105,8 +183,11 @@ def main() -> None:
         n = 0
         while not stop and time.time() < deadline:
             now = time.time()
-            out = subprocess.run(cmd, capture_output=True, text=True).stdout
-            for row in parse_ss(out, args.sport):
+            if sampler is not None:
+                rows = sampler.sample()
+            else:
+                rows = parse_ss(subprocess.run(cmd, capture_output=True, text=True).stdout, args.sport)
+            for row in rows:
                 row["t_s"] = f"{now - t0:.4f}"
                 writer.writerow(row)
                 n += 1
