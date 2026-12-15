@@ -65,8 +65,11 @@ def analisa_rodada(run: str, warmup: float) -> tuple[dict, pd.DataFrame]:
     fila = pd.read_csv(os.path.join(run, "queue.csv"))
     ping = ping[ping["t_s"] >= warmup]
     fila_w = fila[fila["t_s"] >= warmup]
-    # fila no instante de cada ping (amostra imediatamente anterior)
-    idx = np.searchsorted(fila["t_s"].to_numpy(), ping["t_s"].to_numpy(), side="right") - 1
+    # O ping -D carimba a RESPOSTA; o pacote entrou na fila do gargalo um RTT antes,
+    # mais o atraso de propagacao aplicado na saida de h1. A fila que ele encontrou e a
+    # amostra imediatamente anterior a esse instante.
+    t_fila = ping["t_s"].to_numpy() - ping["rtt_ms"].to_numpy() / 1e3 + rtt / 1e3
+    idx = np.searchsorted(fila["t_s"].to_numpy(), t_fila, side="right") - 1
     ok = idx >= 0
     par = pd.DataFrame({"fila": fila["backlog_pkts"].to_numpy()[idx[ok]],
                         "rtt": ping["rtt_ms"].to_numpy()[ok], "q": q})
