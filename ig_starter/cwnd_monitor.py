@@ -84,6 +84,7 @@ _NLM_F_REQUEST, _NLM_F_DUMP = 0x1, 0x300
 _NLMSG_DONE, _NLMSG_ERROR = 3, 2
 _INET_DIAG_INFO, _INET_DIAG_CONG = 2, 4
 _TCP_ESTABLISHED = 1
+_NETLINK_SOCK_DIAG = 4  # o modulo socket do Python nao exporta essa constante
 _SSTHRESH_INF = 0x7FFFFFFF  # TCP_INFINITE_SSTHRESH: ainda em slow start, sem ssthresh
 
 
@@ -93,7 +94,7 @@ class NetlinkSampler:
     def __init__(self, dst: str, sport: int | None):
         self.dst = socket.inet_aton(dst)
         self.sport = sport
-        self.sock = socket.socket(socket.AF_NETLINK, socket.SOCK_DGRAM, socket.NETLINK_SOCK_DIAG)
+        self.sock = socket.socket(socket.AF_NETLINK, socket.SOCK_DGRAM, _NETLINK_SOCK_DIAG)
         ext = (1 << (_INET_DIAG_INFO - 1)) | (1 << (_INET_DIAG_CONG - 1))
         sockid = struct.pack("!HH16s16sI8s", sport or 0, 0, b"", b"", 0, b"\xff" * 8)
         req = struct.pack("=BBBxI", socket.AF_INET, socket.IPPROTO_TCP, ext,
