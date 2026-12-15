@@ -1,0 +1,7 @@
+# Parte 2 (bufferbloat): 2 buffers x 3 repeticoes
+--n 1 --cc reno --rtt-ms 20 --bw 1.5 --buffer 100 --duration 200 --qmon --ping --out dados/p2/q100/rep1
+--n 1 --cc reno --rtt-ms 20 --bw 1.5 --buffer 20 --duration 200 --qmon --ping --out dados/p2/q20/rep1
+--n 1 --cc reno --rtt-ms 20 --bw 1.5 --buffer 100 --duration 200 --qmon --ping --out dados/p2/q100/rep2
+--n 1 --cc reno --rtt-ms 20 --bw 1.5 --buffer 20 --duration 200 --qmon --ping --out dados/p2/q20/rep2
+--n 1 --cc reno --rtt-ms 20 --bw 1.5 --buffer 100 --duration 200 --qmon --ping --out dados/p2/q100/rep3
+--n 1 --cc reno --rtt-ms 20 --bw 1.5 --buffer 20 --duration 200 --qmon --ping --out dados/p2/q20/rep3
