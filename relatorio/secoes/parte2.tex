@@ -1,0 +1,129 @@
+\section{Parte 2: bufferbloat e o dente de serra do Reno}
+\label{sec:parte2}
+
+\paragraph{Montagem.} Um único fluxo TCP Reno de \texttt{h1} para \texttt{r}, gargalo de
+$C = \SI{1,5}{Mb/s}$, RTT de propagação de \SI{20}{ms} e buffer de $q = 20$ ou $q = 100$
+pacotes, \SI{200}{s} por rodada, com \texttt{--qmon} e \texttt{--ping}
+(\texttt{ig\_starter/run\_p2.sh}). Fizemos três repetições de cada buffer. A análise
+(\texttt{analise\_p2.py}) descarta os primeiros \SI{20}{s} (slow start) e o último segundo
+(o ping continua depois que o iperf3 termina). Os números abaixo são médias das três
+repetições com o intervalo de confiança de 95\% (t de Student).
+
+Antes de rodar, a conta da caixa ``erros comuns'': cada pacote de \SI{1500}{bytes} na fila
+custa $1500 \cdot 8 / \SI{1,5}{Mb/s} = \SI{8}{ms}$, então o RTT do ping tem de ficar entre
+\SI{20}{ms} e $20 + 8q$ ms: até \SI{180}{ms} com $q = 20$ e até \SI{820}{ms} com $q = 100$.
+O BDP é $\SI{1,5}{Mb/s} \times \SI{20}{ms} = 2{,}5$ pacotes.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\linewidth]{p2-q100}\hfill
+\includegraphics[width=0.49\linewidth]{p2-q20}
+\caption{Repetição 1 de cada buffer: cwnd, ocupação da fila do gargalo e RTT do ping.
+Esquerda: $q = 100$ (\texttt{p2-q100.png}); direita: $q = 20$ (\texttt{p2-q20.png}).
+O máximo do painel da fila bate com $q$ nos dois casos.}
+\label{fig:p2}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Parte 2, médias de 3 repetições $\pm$ meia-largura do IC 95\%.}
+\label{tab:p2}
+\begin{tabular}{lcc}
+\toprule
+ & $q = 20$ & $q = 100$ \\
+\midrule
+RTT médio do ping (ms)            & $133{,}6 \pm 0{,}2$ & $603{,}8 \pm 3{,}7$ \\
+desvio padrão do RTT (ms)         & $25{,}4 \pm 0{,}5$  & $109{,}8 \pm 1{,}8$ \\
+RTT mínimo / máximo (ms)          & 77--270             & 379--785 \\
+ocupação média da fila (pacotes)  & $14{,}6 \pm 0{,}1$  & $77{,}2 \pm 0{,}4$ \\
+vazão (Mb/s, \emph{goodput})      & $1{,}4265 \pm 0{,}0009$ & $1{,}4269 \pm 0{,}0007$ \\
+cwnd no pico (pacotes)            & $22{,}06 \pm 0{,}09$ & $96{,}0 \pm 0{,}4$ \\
+cwnd no vale (pacotes)            & $10{,}98 \pm 0{,}04$ & $47{,}9 \pm 0{,}2$ \\
+vale / pico                       & $0{,}498 \pm 0{,}002$ & $0{,}499 \pm 0{,}004$ \\
+BDP $+ q$ (pacotes)               & 22,5 & 102,5 \\
+duração de um dente de serra (s)  & $1{,}68 \pm 0{,}03$ & $28{,}8 \pm 0{,}5$ \\
+ciclos por rodada                 & 107--108 & 6 \\
+inclinação RTT $\times$ fila (ms/pacote) & $6{,}93 \pm 0{,}09$ & $7{,}52 \pm 0{,}05$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{2.1 Onde ficam o buffer e o atraso.} Pelos comandos \texttt{tc} gravados no
+\texttt{metadata.json}, o buffer de $q$ pacotes está em \texttt{s1-eth2}, a saída do switch
+\texttt{s1} para \texttt{s2}: um \texttt{htb} com \texttt{rate 1.5mbit} na raiz e, abaixo
+dele, a fila folha \texttt{pfifo limit $q$} (\texttt{handle 20:}). O atraso de propagação
+está em \texttt{h1-eth0}, a saída do próprio emissor: \texttt{netem delay 20.0ms}. Todo o RTT
+de propagação fica num sentido só, o que não muda nada para o TCP, que só enxerga o RTT. O
+motivo de pôr o atraso no emissor é o \emph{TCP Small Queues}: como emissor e ``roteador''
+estão no mesmo kernel, um pacote parado na fila do gargalo continuaria contado no socket do
+emissor, e o TSQ limitaria cada fluxo a poucos pacotes nessa fila; o buffer nunca encheria e
+não haveria perdas. O \texttt{netem} desliga o pacote do socket ao enfileirá-lo
+(\texttt{skb\_orphan\_partial}), e daí em diante o pacote é um pacote ``na rede'', como num
+roteador de verdade.
+
+\paragraph{2.2 RTT e ocupação da fila.} O RTT médio foi de
+$\SI{133,6}{ms}$ (desvio \SI{25,4}{ms}) com $q = 20$ e de $\SI{603,8}{ms}$ (desvio
+\SI{109,8}{ms}) com $q = 100$, dentro das faixas previstas de 20--180 e 20--820~ms. A relação
+esperada é
+\[
+  \text{RTT} \approx \text{RTT}_{\text{prop}} + \frac{\text{ocupação}}{\text{taxa de serviço}}
+  = \SI{20}{ms} + Q \cdot \SI{8}{ms}.
+\]
+Com a ocupação média medida, isso dá $20 + 8 \times 14{,}6 = \SI{137}{ms}$ e
+$20 + 8 \times 77{,}2 = \SI{638}{ms}$, contra 133,6 e 603,8 medidos. A
+Figura~\ref{fig:p2rtt} põe cada ping contra a fila que ele encontrou ao entrar no gargalo
+(o ping carimba a resposta, então voltamos um RTT no tempo): os pontos ficam numa reta,
+mas a inclinação ajustada é de \SI{7,5}{ms} por pacote com $q = 100$ e \SI{6,9}{ms} com $q
+= 20$, e não 8. A diferença vem do próprio ping: a fila conta pacotes, e os pings
+(\SI{98}{bytes}, \SI{0,5}{ms} de serviço) também ocupam lugares na \texttt{pfifo}. Com
+$q = 100$ o atraso de fila chega a \SI{760}{ms}, e a 10 pings por segundo há uns 6 a 8
+pings na fila; o tempo médio de serviço por pacote da fila cai para
+$8 \times 93/100 \approx \SI{7,5}{ms}$, exatamente a inclinação medida. Com $q = 20$ entra
+ainda a amostragem da fila (\textasciitilde\SI{80}{ms}), que é da ordem do próprio atraso
+de fila.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\linewidth]{p2-rtt-fila}
+\caption{RTT de cada ping contra a ocupação da fila do gargalo no instante em que ele
+entrou nela, nas 6 rodadas. Tracejado: $20 + 8Q$ ms.}
+\label{fig:p2rtt}
+\end{figure}
+
+\paragraph{2.3 Pico e vale do dente de serra.} Detectamos as reduções de janela
+automaticamente com a \texttt{detect\_backoffs} do \texttt{ig\_metrics.py} (mudança de \texttt{ssthresh} ou queda contínua da cwnd). Com $q = 100$ o
+pico é de $96{,}0$ pacotes e o vale de $47{,}9$; com $q = 20$, $22{,}1$ e $11{,}0$. A
+razão vale/pico é $0{,}499$ e $0{,}498$, ou seja, $\beta = 1/2$ do Reno com três casas.
+O pico prevê ser $\text{BDP} + q$: a janela só perde quando enche o ``cano'' (2,5 pacotes) e
+o buffer. Com $q = 20$ o pico ($22{,}1$) está a meio pacote de $22{,}5$. Com $q = 100$ o pico
+fica 6\% abaixo ($96$ contra $102{,}5$), e a explicação é a mesma do item anterior: perto do
+pico há uns 7 pings ocupando lugares na fila, e $102{,}5 - 7 \approx 96$. A cwnd também
+cai do jeito esperado no Linux: não de uma vez, mas ao longo de cerca de um RTT (no traço de
+$q = 100$, de 96 a 48 em cerca de \SI{0,8}{s}), por causa do PRR.
+
+A duração de cada dente confere com o Reno: entre perdas a janela cresce 1 pacote por RTT, e
+com a fila sempre ocupada o RTT com janela $w$ é $w \cdot \SI{8}{ms}$. Somando de $W/2$ a $W$:
+$8 \sum_{w=48}^{96} w = \SI{28,2}{s}$ para $q = 100$ (medido: $28{,}8 \pm 0{,}5$~s) e
+$8 \sum_{w=11}^{22} w = \SI{1,58}{s}$ para $q = 20$ (medido: $1{,}68 \pm 0{,}03$~s). Para a
+Parte~4 usaremos $c = \text{BDP} + B$ como capacidade em pacotes.
+
+\paragraph{2.4 Buffer grande: mais atraso, mesma vazão.} A vazão foi a mesma nos dois casos
+($1{,}4265$ e $1{,}4269$~Mb/s de \emph{goodput}), e as duas batem com a capacidade: com
+pacotes de 1514 bytes no enlace e 1448 de dados, o máximo é
+$1{,}5 \times 1448/1514 = \SI{1,435}{Mb/s}$, menos os \textasciitilde\SI{8}{kb/s} dos pings.
+A fila nunca esvaziou em nenhuma amostra das 6 rodadas. Já o RTT médio foi 4,5 vezes maior
+com $q = 100$. Um buffer maior que o necessário só guarda pacotes que vão sair na mesma
+taxa $C$; ele não aumenta a vazão, porque o enlace já está sempre ocupado, e cada pacote a
+mais na fila soma \SI{8}{ms} para todo mundo que divide o gargalo. Isso é o bufferbloat.
+
+O menor buffer que mantém o gargalo sempre ocupado com um único fluxo Reno é
+$B = \text{RTT} \cdot C$: logo depois de uma perda a janela cai para
+$(\text{BDP} + B)/2$, e o enlace continua cheio se isso ainda for $\geq \text{BDP}$, ou
+seja, $B \geq \text{BDP} = \SI{20}{ms} \times \SI{1,5}{Mb/s} = 2{,}5$ pacotes. Nos nossos
+dados os dois buffers estão muito acima disso: no vale a janela é 11 ($q = 20$) e 48 ($q =
+100$) pacotes, bem acima do BDP de 2,5, e por isso a fila nunca esvazia (fila mínima de
+\textasciitilde 7 e \textasciitilde 45 pacotes, e RTT mínimo de 77 e 379~ms). Até $q = 20$ é
+oito vezes maior que o necessário. Só 4 dos 5157 pings com $q = 20$ passaram de
+\SI{180}{ms} (195 e 198~ms numa repetição, 267 e 270~ms em outra).
+Como a fila nunca passou de 20 pacotes, atribuímos esses pontos a atrasos de escalonamento
+da CPU virtual do UML, e não à rede; eles não mexem nas médias.

@@ -1,0 +1,40 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+\sisetup{output-decimal-marker={,}, group-separator={.}}
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, breaklines=true, frame=single,
+        framerule=0.3pt, xleftmargin=2pt, xrightmargin=2pt}
+\graphicspath{{figuras/}}
+
+% ---------------------------------------------------------------- dados do grupo
+\newcommand{\repo}{\url{https://github.com/lcarlosazeredo/trabalho-final-redes-2026-2}}
+
+\title{Bufferbloat, controle de congestionamento e\\
+       a geometria da informação do AIMD\\[4pt]
+       \large Trabalho Final de Redes de Computadores --- IC/UFRJ, 2026/2}
+\author{Bárbara \and Carlos Vítor Lopes Azeredo}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\fbox{\parbox{0.9\linewidth}{\centering
+Código, dados e instruções de reprodução: \repo}}
+\end{center}
+
+\input{secoes/parte1}
+\input{secoes/parte2}
+
+\end{document}
