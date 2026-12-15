@@ -222,11 +222,17 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# ---- trabalho (ig_starter)
+# ---- trabalho
 
-# dados e graficos gerados pelos experimentos
-ig_starter/dados/
+# dados e graficos gerados pelos experimentos (os dados vao num zip a parte)
+ig_starter/dados/*
+!ig_starter/dados/LICENSE
+ig_starter/figuras/
 *.png
+!relatorio/figuras/*.png
+
+# kernel UML compilado localmente
+ambiente/linux-uml/
 
 # LaTeX
 *.aux
@@ -234,3 +240,10 @@ ig_starter/dados/
 *.out
 *.toc
 *.synctex.gz
+*.fdb_latexmk
+*.fls
+*.nav
+*.snm
+*.vrb
+relatorio/*.pdf
+slides/*.pdf
