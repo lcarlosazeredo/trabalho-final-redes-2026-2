@@ -24,3 +24,27 @@
 --n 1 --cc reno --rtt-ms 100 --bw 50 --buffer 2000 --loss 0.1 --duration 200 --out dados/p5/reno-p1e-3/rep3
 --n 1 --cc reno --rtt-ms 100 --bw 50 --buffer 2000 --loss 0.5 --duration 200 --out dados/p5/reno-p5e-3/rep3
 --n 1 --cc reno --rtt-ms 100 --bw 50 --buffer 2000 --loss 2 --duration 200 --out dados/p5/reno-p2e-2/rep3
+# Bonus B7: CUBIC, n = 2, B = 100 (3 repeticoes)
+--n 2 --cc cubic --rtt-ms 40 --bw 10 --buffer 100 --stagger 15 --duration 150 --qmon --out dados/p4/cubic-n2-B100/rep1
+--n 2 --cc cubic --rtt-ms 40 --bw 10 --buffer 100 --stagger 15 --duration 150 --qmon --out dados/p4/cubic-n2-B100/rep2
+--n 2 --cc cubic --rtt-ms 40 --bw 10 --buffer 100 --stagger 15 --duration 150 --qmon --out dados/p4/cubic-n2-B100/rep3
+# Bonus B8: Reno com n = 3 (B = 100) e com B = 20 (n = 2)
+--n 3 --cc reno --rtt-ms 40 --bw 10 --buffer 100 --stagger 15 --duration 150 --qmon --out dados/p4/reno-n3-B100/rep1
+--n 3 --cc reno --rtt-ms 40 --bw 10 --buffer 100 --stagger 15 --duration 150 --qmon --out dados/p4/reno-n3-B100/rep2
+--n 3 --cc reno --rtt-ms 40 --bw 10 --buffer 100 --stagger 15 --duration 150 --qmon --out dados/p4/reno-n3-B100/rep3
+--n 2 --cc reno --rtt-ms 40 --bw 10 --buffer 20 --stagger 15 --duration 150 --qmon --out dados/p4/reno-n2-B20/rep1
+--n 2 --cc reno --rtt-ms 40 --bw 10 --buffer 20 --stagger 15 --duration 150 --qmon --out dados/p4/reno-n2-B20/rep2
+--n 2 --cc reno --rtt-ms 40 --bw 10 --buffer 20 --stagger 15 --duration 150 --qmon --out dados/p4/reno-n2-B20/rep3
+# Bonus B12: CUBIC na lei de escala
+--n 1 --cc cubic --rtt-ms 100 --bw 50 --buffer 2000 --loss 0.02 --duration 200 --out dados/p5/cubic-p2e-4/rep1
+--n 1 --cc cubic --rtt-ms 100 --bw 50 --buffer 2000 --loss 0.1 --duration 200 --out dados/p5/cubic-p1e-3/rep1
+--n 1 --cc cubic --rtt-ms 100 --bw 50 --buffer 2000 --loss 0.5 --duration 200 --out dados/p5/cubic-p5e-3/rep1
+--n 1 --cc cubic --rtt-ms 100 --bw 50 --buffer 2000 --loss 2 --duration 200 --out dados/p5/cubic-p2e-2/rep1
+--n 1 --cc cubic --rtt-ms 100 --bw 50 --buffer 2000 --loss 0.02 --duration 200 --out dados/p5/cubic-p2e-4/rep2
+--n 1 --cc cubic --rtt-ms 100 --bw 50 --buffer 2000 --loss 0.1 --duration 200 --out dados/p5/cubic-p1e-3/rep2
+--n 1 --cc cubic --rtt-ms 100 --bw 50 --buffer 2000 --loss 0.5 --duration 200 --out dados/p5/cubic-p5e-3/rep2
+--n 1 --cc cubic --rtt-ms 100 --bw 50 --buffer 2000 --loss 2 --duration 200 --out dados/p5/cubic-p2e-2/rep2
+--n 1 --cc cubic --rtt-ms 100 --bw 50 --buffer 2000 --loss 0.02 --duration 200 --out dados/p5/cubic-p2e-4/rep3
+--n 1 --cc cubic --rtt-ms 100 --bw 50 --buffer 2000 --loss 0.1 --duration 200 --out dados/p5/cubic-p1e-3/rep3
+--n 1 --cc cubic --rtt-ms 100 --bw 50 --buffer 2000 --loss 0.5 --duration 200 --out dados/p5/cubic-p5e-3/rep3
+--n 1 --cc cubic --rtt-ms 100 --bw 50 --buffer 2000 --loss 2 --duration 200 --out dados/p5/cubic-p2e-2/rep3
