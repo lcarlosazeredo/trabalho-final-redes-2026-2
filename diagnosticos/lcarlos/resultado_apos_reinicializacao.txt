@@ -1,0 +1,24 @@
+Iniciando teste de temporização...
+
+Evento 1
+Tempo: 26.4780 s
+Relógio do sistema: 0.5923 s
+Relógio monotônico: 0.0122 s
+Diferença: 0.5801 s
+
+Evento 2
+Tempo: 58.7359 s
+Relógio do sistema: 0.6202 s
+Relógio monotônico: 0.0101 s
+Diferença: 0.6101 s
+
+Evento 3
+Tempo: 69.5121 s
+Relógio do sistema: 0.1397 s
+Relógio monotônico: 0.1397 s
+Diferença: -0.0000 s
+
+Teste finalizado.
+Eventos registrados: 3
+Maior intervalo do sistema: 0.6202 s
+Maior intervalo monotônico: 0.1397 s

@@ -1,0 +1,6 @@
+Iniciando teste de temporização...
+
+Teste finalizado.
+Eventos registrados: 0
+Maior intervalo do sistema: 0.0957 s
+Maior intervalo monotônico: 0.0957 s

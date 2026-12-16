@@ -1,0 +1,23 @@
+Iniciando monitoramento do NTP...
+
+Tempo: 3.455 s
+Pacotes NTP: 25
+Offset NTP: +460.797ms
+Salto do relogio: 0.002 ms
+
+Tempo: 12.057 s
+Pacotes NTP: 26
+Offset NTP: +514.723ms
+Salto do relogio: 514.717 ms
+
+Tempo: 44.085 s
+Pacotes NTP: 27
+Offset NTP: +577.326ms
+Salto do relogio: 577.326 ms
+
+Tempo: 76.372 s
+Pacotes NTP: 28
+Offset NTP: +584.883ms
+Salto do relogio: 584.883 ms
+
+Monitoramento finalizado.
