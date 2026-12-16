@@ -1,0 +1,7 @@
+               Local time: Wed 2026-12-16 18:02:55 -03
+           Universal time: Wed 2026-12-16 21:02:55 UTC
+                 RTC time: Wed 2026-12-16 21:02:55
+                Time zone: America/Sao_Paulo (-03, -0300)
+System clock synchronized: yes
+              NTP service: inactive
+          RTC in local TZ: no
