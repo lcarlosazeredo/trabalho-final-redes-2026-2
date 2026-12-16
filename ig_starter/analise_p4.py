@@ -133,7 +133,7 @@ def main() -> None:
     ap.add_argument("--dados", default="dados/p4")
     ap.add_argument("--config", nargs="*", help="configuracoes (padrao: todas em --dados)")
     ap.add_argument("--delta", type=float, default=None,
-                    help="janela de agrupamento em s (padrao: srtt medio da rodada)")
+                    help="janela de agrupamento em s (padrao: 2 x srtt mediano da rodada)")
     args = ap.parse_args()
     os.makedirs("resultados", exist_ok=True)
     os.makedirs("figuras", exist_ok=True)
@@ -153,8 +153,11 @@ def main() -> None:
             dec = decompose_series(X, np.ones(n), c)
             ok = np.isfinite(dec["D"])
             erro_id = float(np.nanmax(np.abs(dec["D"][ok] - dec["U"][ok] - dec["I"][ok])))
+            # as reducoes de um mesmo evento chegam espalhadas por ate ~1,3 RTT (cada fluxo
+            # so detecta a perda com os dupacks, e as perdas da rajada nao sao simultaneas);
+            # entre eventos diferentes ha segundos. 2 RTTs separa bem os dois casos.
             srtt = pd.concat([df["srtt_ms"] for df in flows.values()]).median() / 1e3
-            delta = args.delta if args.delta else srtt
+            delta = args.delta if args.delta else 2.0 * srtt
             ev, t_ss = eventos_da_rodada(flows, meta, t, X, names, delta)
             w_bar = float(np.nanmean(X[t > t_ss])) if np.isfinite(t_ss) else np.nan
             piso = (1.0 / (2.0 * w_bar)) ** 2
