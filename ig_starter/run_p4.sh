@@ -1,25 +1,25 @@
 #!/bin/bash
-# Varredura de exemplo da Parte 4: algoritmo x numero de fluxos x buffer x repeticao.
-# Uso: sudo ./run_p4.sh   (ajuste REPS e as listas abaixo; cada rodada leva ~3 min)
+# Parte 4: decomposicao pitagorica, configuracao obrigatoria
+# (Reno, n = 2, B = 100, 5 repeticoes, ~3 min cada).
+# Uso: sudo ./run_p4.sh
 set -e
 cd "$(dirname "$0")"
+PY=${PY:-python3}
 REPS=${REPS:-5}
+SWITCH=${SWITCH:-ovsbr}
 RTT=40        # ms, igual para todos os fluxos
 BW=10         # Mb/s
 STAGGER=15    # s entre os inicios dos fluxos
-DUR=120       # s apos o inicio do ultimo fluxo
+DUR=150       # s apos o inicio do ultimo fluxo (minimo do enunciado: 120)
 
-for cc in reno cubic; do
-  for n in 2 3 4; do
-    for B in 20 100; do
-      for rep in $(seq 1 "$REPS"); do
-        out="dados/p4/${cc}-n${n}-B${B}/rep${rep}"
-        [ -f "$out/metadata.json" ] && continue   # retoma de onde parou
-        python3 dumbbell.py --n "$n" --cc "$cc" --rtt-ms "$RTT" --bw "$BW" \
-                --buffer "$B" --stagger "$STAGGER" --duration "$DUR" --qmon --out "$out"
-        mn -c >/dev/null 2>&1 || true
-      done
-    done
+roda() {  # roda <cc> <n> <B> <reps>
+  for rep in $(seq 1 "$4"); do
+    out="dados/p4/$1-n$2-B$3/rep${rep}"
+    [ -f "$out/metadata.json" ] && continue   # retoma de onde parou
+    $PY dumbbell.py --n "$2" --cc "$1" --rtt-ms "$RTT" --bw "$BW" --buffer "$3" \
+        --stagger "$STAGGER" --duration "$DUR" --qmon --switch "$SWITCH" --out "$out"
+    mn -c >/dev/null 2>&1 || true
   done
-done
-python3 plot_cwnd.py dados/p4/reno-n2-B100/rep1 -o p4-cwnd-reno-n2-B100.png
+}
+
+roda reno 2 100 "$REPS"

@@ -5,3 +5,9 @@
 --n 1 --cc reno --rtt-ms 20 --bw 1.5 --buffer 20 --duration 200 --qmon --ping --out dados/p2/q20/rep2
 --n 1 --cc reno --rtt-ms 20 --bw 1.5 --buffer 100 --duration 200 --qmon --ping --out dados/p2/q100/rep3
 --n 1 --cc reno --rtt-ms 20 --bw 1.5 --buffer 20 --duration 200 --qmon --ping --out dados/p2/q20/rep3
+# Parte 4: Reno, n = 2, B = 100, 5 repeticoes
+--n 2 --cc reno --rtt-ms 40 --bw 10 --buffer 100 --stagger 15 --duration 150 --qmon --out dados/p4/reno-n2-B100/rep1
+--n 2 --cc reno --rtt-ms 40 --bw 10 --buffer 100 --stagger 15 --duration 150 --qmon --out dados/p4/reno-n2-B100/rep2
+--n 2 --cc reno --rtt-ms 40 --bw 10 --buffer 100 --stagger 15 --duration 150 --qmon --out dados/p4/reno-n2-B100/rep3
+--n 2 --cc reno --rtt-ms 40 --bw 10 --buffer 100 --stagger 15 --duration 150 --qmon --out dados/p4/reno-n2-B100/rep4
+--n 2 --cc reno --rtt-ms 40 --bw 10 --buffer 100 --stagger 15 --duration 150 --qmon --out dados/p4/reno-n2-B100/rep5
