@@ -11,7 +11,7 @@ Notacao (Secao 3 do enunciado):
 
 As funcoes marcadas com TODO fazem parte do trabalho:
     detect_backoffs  -> Parte 4 (pergunta 4.3)
-    sync_estimate    -> Parte 6 (pergunta 6.1)
+    sync_estimate    -> Parte 6 (bonus B13)
 """
 
 from __future__ import annotations
@@ -112,7 +112,7 @@ def throughput_mbps(df: pd.DataFrame, t_from: float | None = None, t_to: float |
     return float(8e-6 * (d["bytes_acked"].iloc[-1] - d["bytes_acked"].iloc[0]) / dt)
 
 
-# ----------------------------------------------------------------------------- TODO
+# ----------------------------------------------------------------------------- perdas
 def detect_backoffs(t, cwnd, ssthresh=None, drop_frac: float = 0.2,
                     timeout_cwnd: int = 2) -> tuple[np.ndarray, np.ndarray]:
     """Detecta reducoes de janela de UM fluxo.
@@ -199,11 +199,14 @@ def sync_estimate(backoffs: list[tuple[float, str]], n: int, delta: float) -> tu
     """Estimador da sincronizacao de perdas, s_hat = (m_bar - 1)/(n - 1).
 
     backoffs: lista de (t, fluxo) com as reducoes de TODOS os fluxos.
-    Agrupe as reducoes em eventos: um evento comeca na primeira reducao ainda nao
-    agrupada e inclui as reducoes ate delta segundos depois. m e o numero de fluxos
-    DISTINTOS atingidos no evento; m_bar e a media de m.
+    Agrupa as reducoes em eventos (group_events); m e o numero de fluxos DISTINTOS
+    atingidos no evento; m_bar e a media de m.
 
-    Devolve (s_hat, m_bar).
+    Devolve (s_hat, m_bar). Sem reducoes, devolve (nan, nan).
     """
-    # TODO (Parte 6, pergunta 6.1)
-    raise NotImplementedError
+    eventos = group_events(backoffs, delta)
+    if not eventos or n < 2:
+        return float("nan"), float("nan")
+    m = np.array([len({f for _, f in ev}) for ev in eventos], float)
+    m_bar = float(m.mean())
+    return (m_bar - 1.0) / (n - 1.0), m_bar
