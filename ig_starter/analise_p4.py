@@ -237,6 +237,28 @@ def main() -> None:
     with pd.option_context("display.width", 200, "display.max_columns", 30):
         print(res.T.to_string())
 
+    # razoes por ciclo nos ciclos limpos, por rodada, com a previsao beta^2
+    if todos_ci:
+        c_all = pd.concat(todos_ci)
+        for config, g in c_all[c_all["limpo"]].groupby("config"):
+            beta = BETA.get(rod[rod["config"] == config]["cc"].iloc[0], np.nan)
+            fig, ax = plt.subplots(figsize=(6, 3.6))
+            reps = sorted(g["rep"].unique(), key=lambda r: int(re.sub(r"\D", "", r)))
+            for k, rp in enumerate(reps):
+                v = g[g["rep"] == rp]["razao"]
+                ax.plot(np.full(v.size, k + 1) + np.linspace(-0.15, 0.15, v.size), v, "o", ms=4, alpha=0.6)
+                ax.plot([k + 0.7, k + 1.3], [v.mean()] * 2, "k-", lw=1.5)
+            ax.axhline(beta ** 2, color="tab:red", ls="--", lw=1, label=rf"$\beta^2$ = {beta ** 2:.2f}")
+            ax.set_xticks(range(1, len(reps) + 1), reps)
+            ax.set_ylabel(r"$U_{m+1}/U_m$ (ciclos limpos)")
+            ax.set_yscale("log")
+            ax.grid(alpha=0.3, which="both")
+            ax.legend(fontsize=8)
+            ax.set_title(f"{config}: traço preto = média da rodada", fontsize=9)
+            fig.tight_layout()
+            fig.savefig(f"figuras/p4-razoes-{config}.png", dpi=150)
+            plt.close(fig)
+
     # U antes x depois de cada evento (todas as rodadas de cada configuracao)
     if todos_ev:
         e = pd.concat(todos_ev)
@@ -245,7 +267,7 @@ def main() -> None:
             fig, ax = plt.subplots(figsize=(5, 4.5))
             n = int(rod[rod["config"] == config]["n"].iloc[0])
             for m, gm in g.groupby("m"):
-                lab = "todos os fluxos reduziram" if m == n else f"{m} fluxo(s) reduziu(ram)"
+                lab = "todos os fluxos reduziram" if m == n else f"{m} de {n} fluxos reduziram"
                 ax.loglog(gm["U_antes"], gm["U_depois"], "o", ms=3, alpha=0.6, label=lab)
             lo = max(1e-6, min(g["U_antes"].min(), g["U_depois"].min()))
             hi = max(g["U_antes"].max(), g["U_depois"].max())
