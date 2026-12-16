@@ -1,0 +1,74 @@
+\section{Parte 5: lei de escala janela $\times$ perda}
+\label{sec:parte5}
+
+\paragraph{Montagem.} Um único fluxo Reno, RTT de \SI{100}{ms}, gargalo de \SI{50}{Mb/s} com
+buffer de 2000 pacotes e perda aleatória independente por pacote na saída do switch
+(\texttt{netem loss} na fila do gargalo, \texttt{--loss} em porcento), \SI{200}{s} por
+rodada, quatro valores de $p$ ($2\times10^{-4}$, $10^{-3}$, $5\times10^{-3}$, $2\times10^{-2}$)
+e três repetições de cada (\texttt{run\_p5.sh}). A janela média $\bar w$ é a média de
+\texttt{cwnd\_pkts} descartando os primeiros \SI{20}{s}. O BDP é de 417 pacotes e a maior
+janela média medida foi de 98, então a fila do gargalo fica vazia e as perdas depois do slow
+start são só as aleatórias. A saída do slow start, essa sim, estoura o buffer (o netem da
+rodada com $p = 2\times10^{-4}$ registra 2484 descartes, quase todos nos primeiros segundos), e
+é por isso que os \SI{20}{s} iniciais são descartados.
+
+Conferimos também se o \texttt{netem} perdeu de fato a fração pedida: pelos intervalos de
+\SI{1}{s} do iperf3, as retransmissões por pacote depois dos \SI{20}{s} dão o $p$ efetivo de
+cada rodada. Nos três valores maiores de $p$ ele fica a até 15\% do nominal; com
+$p = 2\times10^{-4}$ vai de $1{,}7$ a $3{,}0\times10^{-4}$ entre as repetições, porque são só
+30 a 41 perdas por rodada.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\linewidth]{p5-scaling}
+\caption{\texttt{p5-scaling.png}: janela média do Reno contra $p$ (log-log), média e IC 95\%
+das três repetições, reta ajustada às 12 rodadas e a lei de Mathis $1{,}22/\sqrt p$.}
+\label{fig:p5}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Parte 5, Reno: janela média (média $\pm$ IC 95\% de 3 rodadas) e eventos de perda.}
+\label{tab:p5}
+\begin{tabular}{ccccccc}
+\toprule
+$p$ & $\bar w$ (pacotes) & Mathis $1{,}22/\sqrt p$ & $\bar w$/Mathis & reduções/rodada & timeouts/rodada & $p$ efetivo \\
+\midrule
+$2\times10^{-4}$ & $87{,}3 \pm 26{,}5$ & 86,3 & 1,01 & 34  & 0    & $(1{,}7\text{--}3{,}0)\times10^{-4}$ \\
+$10^{-3}$        & $39{,}9 \pm 6{,}0$  & 38,6 & 1,03 & 70  & 0    & $(0{,}90\text{--}1{,}15)\times10^{-3}$ \\
+$5\times10^{-3}$ & $18{,}1 \pm 0{,}6$  & 17,3 & 1,05 & 136 & 0,7  & $(4{,}4\text{--}4{,}8)\times10^{-3}$ \\
+$2\times10^{-2}$ & $8{,}43 \pm 0{,}26$ & 8,63 & 0,98 & 229 & 17   & $(1{,}87\text{--}1{,}93)\times10^{-2}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{5.1 O expoente $\alpha$ do Reno.} O ajuste de mínimos quadrados de $\log \bar w$
+contra $\log p$, com as 12 rodadas, dá inclinação $-0{,}504$ (IC 95\%: $-0{,}529$ a
+$-0{,}479$; $R^2 = 0{,}995$), ou seja,
+\[
+\hat\alpha = -1/\text{inclinação} = 1{,}98 \quad (\text{IC 95\%: } 1{,}89 \text{ a } 2{,}09),
+\]
+contra $\alpha = 2$ da teoria. O intervalo foi obtido do erro padrão da inclinação (t de
+Student com 10 graus de liberdade) e transformado por $-1/\cdot$. A janela medida fica a
+menos de 5\% da lei de Mathis em todos os pontos, inclusive na constante $1{,}22$, que não
+foi ajustada. Usando o $p$ efetivo no eixo $x$ em vez do nominal, a inclinação vai para
+$-0{,}524$ ($\hat\alpha = 1{,}91$), com um intervalo bem mais estreito ($-0{,}532$ a
+$-0{,}516$): boa parte da dispersão no ponto de menor $p$ vem do número de perdas que de
+fato aconteceram em cada rodada, e não do TCP. Os dois ajustes ficam perto de $-1/2$; o
+desvio no segundo pode vir dos timeouts com $p = 2\times10^{-2}$ (17 por rodada), em que a
+janela vai a 1 e o modelo de dente de serra deixa de valer.
+
+\paragraph{5.2 Duração e precisão.} Cada ponto tem de 30 a 41 eventos de perda por rodada
+com $p = 2\times10^{-4}$, \textasciitilde 70 com $10^{-3}$, \textasciitilde 136 com
+$5\times10^{-3}$ e \textasciitilde 230 com $2\times10^{-2}$. A janela média é uma média sobre
+ciclos de dente de serra, e o erro dela cai como $1/\sqrt{N}$, com $N$ o número de ciclos:
+o coeficiente de variação entre repetições foi de 12\% no ponto com menos perdas
+($1/\sqrt{34} = 17\%$) e de 1\% no ponto com mais perdas. Isso explica as barras de erro da
+Figura~\ref{fig:p5}: o ponto de menor $p$ é o que mais pesa na incerteza da inclinação, e é
+justamente o mais caro de medir, porque cada ciclo dura $\approx \bar w/2$ RTTs (4~s com
+$\bar w = 87$). O \texttt{simula\_aimd.py} usa $2\times10^{5}$ RTTs por ponto; com RTT de
+\SI{100}{ms} isso equivale a \SI{20000}{s} (5,6~h) por ponto, contra os nossos
+\SI{180}{s} úteis, \textasciitilde 1780 RTTs, mais de cem vezes menos. Para cortar pela metade
+a barra do ponto de $p = 2\times10^{-4}$ seriam precisas quatro vezes mais perdas, isto é, 12
+rodadas ou rodadas de \SI{800}{s}; os pontos de $p$ alto já estão limitados por outros
+efeitos (timeouts), e não pela duração.

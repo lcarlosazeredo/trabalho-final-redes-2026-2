@@ -1,0 +1,151 @@
+\section{Parte 6: bônus}
+\label{sec:bonus}
+
+Fizemos os itens B3 (na Seção~\ref{sec:parte3}), B4, B5, B6, B7, B8, B12 e B13. As rodadas dos
+bônus usam a mesma montagem da parte que estendem, com três repetições por configuração.
+
+\paragraph{B4 Testes das métricas.} As funções \texttt{unfairness}, \texttt{inefficiency} e
+\texttt{itakura\_saito} implementam exatamente as fórmulas do Apêndice A:
+$U = n[\log \text{AM}(z) - \overline{\log z}]$ com $z = x/\mu$ (o log da média geométrica é a
+média dos logs), $I = n(\hat\rho - \log\hat\rho - 1)$ com
+$\hat\rho = \text{AM}(z)\sum\mu/c$, e $D_{IS} = \sum[r - \log r - 1]$ com $r = x/y$. O
+\texttt{test\_ig\_metrics.py} confere a identidade~(11) em 1000 pontos aleatórios com erro
+menor que $10^{-10}$, para $\mu = \mathbf 1$ e para $\mu = (1, 1/4, 1/9)$, confere
+$U(\lambda x) = U(x)$ em 1000 sorteios e o exemplo da Seção~3; também testa a
+\texttt{detect\_backoffs} (mudança de ssthresh, timeout e \emph{undo}) e a
+\texttt{sync\_estimate} com o exemplo do enunciado ($n = 3$, eventos com 1, 3, 1 e 2 fluxos:
+$\bar m = 1{,}75$, $\hat s = 0{,}375$). Os 7 testes passam (\texttt{python3 -m pytest -q}).
+
+\paragraph{B5 Família binomial.} Com $\alpha = k + l + 1$:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lcccl}
+\toprule
+protocolo & $k$ & $l$ & $\alpha$ & $\bar w \propto$ \\
+\midrule
+Reno (AIMD)         & 0    & 1   & 2   & $p^{-1/2}$ \\
+IIAD                & 1    & 0   & 2   & $p^{-1/2}$ \\
+SQRT                & 1/2  & 1/2 & 2   & $p^{-1/2}$ \\
+binomial $(1,1)$    & 1    & 1   & 3   & $p^{-1/3}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent IIAD e SQRT têm o mesmo $\alpha = 2$ do Reno ($k + l = 1$, a condição de
+Bansal--Balakrishnan). Isso os torna ``amigáveis ao TCP'': sob a mesma taxa de perda, a
+janela deles responde a $p$ do mesmo jeito que a do Reno, $\bar w \propto p^{-1/2}$, e com as
+constantes certas eles ficam com a mesma vazão que um fluxo Reno no mesmo gargalo; também
+dividem a banda segundo o mesmo critério de justiça $\alpha = 2$. O mais justo no sentido de
+$\alpha$ é o binomial $(1,1)$: $\alpha = 3$ é o maior da tabela e fica mais perto da
+justiça max-min ($\alpha \to \infty$), que favorece os fluxos com menos banda.
+
+\paragraph{B6 \texttt{simula\_aimd.py}.} O item 3 da saída (\texttt{resultados/b6\_simula\_aimd.txt})
+itera o mapa exato do AIMD com perdas sincronizadas entre estados logo antes das perdas,
+$x' = \beta x + (1 - \beta)x^\star$, para três fluxos com pesos diferentes, partindo de
+$x_0 = (5, 3, 2)$ sobre o plano eficiente. Ele confere duas coisas: que a injustiça cai
+estritamente em todos os 16 ciclos, e que a razão por ciclo tende a $\beta^2$. A razão começa
+em 0,329 e vai a 0,302, \dots, 0,250005 porque $U$ só é quadrático no desvio \emph{perto} da
+reta justa: $U = u^2 + u^4/2 + \dots$ (Exercício 3.2). Longe dela os termos de ordem mais alta
+pesam e a razão fica acima de $\beta^2$; como o desvio encolhe por $\beta$ a cada ciclo, esses
+termos somem e a razão converge para $1/4$. É o mesmo efeito que vemos nos dados: as razões
+medidas mais altas aparecem nos ciclos com $U$ maior ou muito perto do piso.
+
+\paragraph{B7 CUBIC na Parte 4.} Repetimos a Parte 4 com CUBIC (3 rodadas). Se o CUBIC fosse um
+AIMD com $\beta = 0{,}7$, a razão por ciclo seria $\beta^2 = 0{,}49$. Medimos uma média
+geométrica de $0{,}81 \pm 0{,}44$ (média aritmética $0{,}94 \pm 0{,}67$, 61 ciclos limpos):
+a injustiça mal encolhe de um ciclo para o outro, e a dispersão entre rodadas é enorme. A
+Figura~\ref{fig:cubic} mostra por quê. Depois de cada perda o CUBIC não soma o mesmo
+incremento aos dois fluxos: ele volta pela curva cúbica para o $W_{\max}$ \emph{de cada
+fluxo}, cresce rápido longe dele, para num platô perto dele e só depois sonda acima. O fluxo
+que tinha a janela maior volta para uma janela maior, e a diferença entre os fluxos é
+preservada. O crescimento depende do estado $(w, W_{\max})$, que é bidimensional, e não só
+de $w$: o AI do Reno, que soma a mesma quantidade aos dois fluxos e é o que diminui $U$, não
+existe no CUBIC. No traço da Figura~\ref{fig:cubic} o fluxo 2 leva uns \SI{35}{s}, cerca de
+uma dezena de ciclos, para alcançar o fluxo 1, contra um ou dois eventos no Reno. Por isso o CUBIC não precisa seguir
+a previsão $\beta^2$, e o enunciado lista a contração do CUBIC como problema em aberto (R2).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{p4-cwnd-cubic-n2-B100}
+\caption{CUBIC, $n = 2$, $B = 100$ (rodada 1): cada fluxo volta para o seu próprio $W_{\max}$.}
+\label{fig:cubic}
+\end{figure}
+
+\paragraph{B8 Mais fluxos e buffer menor.} Rodamos o Reno com $n = 3$ ($B = 100$) e com $B = 20$
+($n = 2$), três rodadas de cada:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lcccc}
+\toprule
+configuração & eventos que atingem todos & $\hat s$ ($\Delta = 2$ RTTs) & razão por ciclo & ciclos limpos \\
+\midrule
+$n = 2$, $B = 100$ & 74\% & $0{,}72 \pm 0{,}03$ & $0{,}262 \pm 0{,}035$ & 69 \\
+$n = 2$, $B = 20$  & 75\% & $0{,}75 \pm 0{,}10$ & $0{,}304 \pm 0{,}022$ & 147 \\
+$n = 3$, $B = 100$ & 43\% & $0{,}66 \pm 0{,}08$ & $0{,}257 \pm 0{,}017$ & 55 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent Com $n = 3$ a fração de eventos que atingem \emph{todos} os fluxos cai de 74\% para
+43\%: é mais difícil que a mesma rajada de perdas acerte três fluxos do que dois. O
+$\hat s$ cai menos (0,66), porque um evento que atinge dois dos três fluxos conta como meio
+sincronizado. A previsão (i) continua valendo nos eventos completos (variação mediana de $U$
+de 6\%), mas eles ficam mais raros, e a previsão (iii) passa a ter menos ciclos utilizáveis
+por segundo; quando vale, a razão continua em $\beta^2$ ($0{,}257 \pm 0{,}017$). Com
+$B = 20$ a sincronização é a mesma de $B = 100$, mas a razão fica acima de $0{,}25$
+($0{,}304 \pm 0{,}022$, o intervalo não contém $0{,}25$). Com $B = 20$ o buffer é menor que o
+BDP (33 pacotes), as janelas são pequenas ($\bar w \approx 21$ por fluxo) e o piso de ruído
+sobe para $5 \times 10^{-4}$: a cwnd inteira passa a pesar em quase todos os ciclos. Além
+disso, depois de uma perda sincronizada o enlace fica ocioso (a vazão total caiu para
+9,14~Mb/s), e o modelo, que supõe o enlace cheio entre perdas, deixa de ser exato.
+
+\paragraph{B12 CUBIC na lei de escala.} Repetimos a Parte 5 com CUBIC (mesmos quatro valores de $p$, 3 rodadas
+cada; Figura~\ref{fig:b12}). Um ajuste único de $\log\bar w$ contra $\log p$ dá inclinação
+$-0{,}605$ (IC 95\%: $-0{,}632$ a $-0{,}578$), isto é, $\hat\alpha = 1{,}65$, entre o
+$\alpha = 2$ do Reno e o $4/3$ do CUBIC. Uma reta só esconde os dois regimes que aparecem
+nas inclinações locais: entre $5\times10^{-3}$ e $2\times10^{-2}$ a inclinação é $-0{,}52$
+($\approx -1/2$, e as janelas, 16,8 e 8,2 pacotes, coincidem com as do Reno: é a região
+``amigável ao TCP'', em que o CUBIC emula um AIMD); entre $2\times10^{-4}$ e
+$5\times10^{-3}$ ela é $-0{,}64$, indo na direção de $-3/4$. Pela RFC 9438, com $C = 0{,}4$ e
+$\beta = 0{,}7$, a janela média na região cúbica é
+$\bar w = \left[C(3+\beta)/(4(1-\beta))\right]^{1/4} \text{RTT}^{3/4} p^{-3/4} = 0{,}187\,p^{-3/4}$
+para RTT de \SI{0,1}{s} (a fórmula reproduz a Tabela~1 da RFC, por exemplo 187 pacotes com
+$p = 10^{-4}$), e o CUBIC usa o maior entre esse valor e o do Reno, $1{,}22/\sqrt p$. As duas
+curvas se cruzam em $p = (1{,}22/0{,}187)^{-4} \approx 5{,}5\times10^{-4}$, e a própria
+RFC diz que, com RTT de \SI{0,1}{s}, o CUBIC só iguala o Reno até cerca de $p = 10^{-3}$. Os
+dados mostram a transição na mesma região: com $p \geq 5\times10^{-3}$ o CUBIC é o Reno; com
+$p \leq 10^{-3}$ ele fica acima do Reno ($46{,}8$ contra 38,6 pacotes com $p = 10^{-3}$;
+$131$ contra 86 com $p = 2\times10^{-4}$). Os valores medidos com $p$ baixo ficam cerca de
+20\% acima da fórmula da RFC, que supõe perdas periódicas (determinísticas); com perdas
+aleatórias e só 3 rodadas, o ponto de $2\times10^{-4}$ tem IC de $\pm 25$ pacotes. Para
+estimar a transição com precisão faltam pontos entre $10^{-3}$ e $5\times10^{-3}$ e abaixo de
+$10^{-4}$ (onde a inclinação deveria chegar a $-3/4$), o que fica como trabalho futuro.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\linewidth]{b12-scaling-algoritmos}
+\caption{Lei de escala do Reno e do CUBIC, com a lei de Mathis e a janela média do CUBIC
+pela RFC 9438.}
+\label{fig:b12}
+\end{figure}
+
+\paragraph{B13 Estimador de sincronização.} Implementamos a \texttt{sync\_estimate} em
+\texttt{ig\_metrics.py}: as reduções de todos os fluxos são agrupadas em eventos
+(cada evento começa na primeira redução ainda não agrupada e inclui as reduções até
+$\Delta$ segundos depois), $m$ é o número de fluxos distintos atingidos em cada evento e
+$\hat s = (\bar m - 1)/(n - 1)$. A Figura~\ref{fig:b13} mostra como $\hat s$ depende de
+$\Delta$, de 0,5 a 3 RTTs (srtt mediano da rodada, \textasciitilde\SI{0,13}{s} com
+$B = 100$). Para $\Delta$ abaixo de um RTT, $\hat s$ é subestimado, porque as reduções do
+mesmo episódio chegam espalhadas: cada fluxo só reduz quando recebe os ACKs duplicados, e as
+perdas de uma rajada não acontecem no mesmo instante. A partir de 1,5 RTT a curva fica plana
+(0,725 em $n = 2$, $B = 100$, de 1,5 a 3 RTTs), porque o próximo episódio só vem segundos
+depois. Escolhemos $\Delta = 2$ RTTs, no meio do platô, longe dos dois extremos.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\linewidth]{b13-s-vs-delta}
+\caption{$\hat s$ contra a janela de agrupamento $\Delta$ (em RTTs), média e IC 95\% das rodadas.}
+\label{fig:b13}
+\end{figure}
