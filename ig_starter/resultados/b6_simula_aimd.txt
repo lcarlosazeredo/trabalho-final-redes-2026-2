@@ -1,0 +1,18 @@
+seed=20260912; samples=500; rtts=200000; cycles=16
+
+[1] identidade pitagórica
+    erro máximo: 3.553e-15
+
+[2] transiente da utilização projetada (pesos heterogêneos)
+    rho_0 = 1.5880  (diferente de 1: o transiente existe)
+    razão (rho_{m+1}-1)/(rho_m-1) no último ciclo válido: 0.500000  (esperada 0.500)
+
+[3] contração transversal
+    injustiça estritamente decrescente em 16 ciclos? True
+    razões por ciclo: 0.329 -> 0.302 -> ... -> 0.250005  (esperada beta^2 = 0.250)
+
+[4] expoentes binomiais  (perda i.i.d. por pacote; semente comum)
+    k= 0.00, l=1.00: alpha teórico=2.0000, alpha estimado=1.9662
+    k=-1.00, l=1.00: alpha teórico=1.0000, alpha estimado=1.0001
+    k= 1.00, l=1.00: alpha teórico=3.0000, alpha estimado=2.9850
+    k= 0.00, l=0.00: alpha teórico=1.0000, alpha estimado=1.0190
