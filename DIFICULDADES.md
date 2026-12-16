@@ -37,6 +37,146 @@ realizada durante os experimentos da Parte 2.
 
 ## Parte 2 — Bufferbloat e o dente de serra do Reno
 
+### 2.1. Diferença entre a vazão registrada pelo emissor e pelo receptor
+
+Durante a primeira execução do experimento com q=100 pacotes,
+observou-se que o iperf3 registrou uma vazão de aproximadamente
+1,6724 Mb/s no emissor e 1,4263 Mb/s no receptor, embora a capacidade
+do enlace gargalo estivesse configurada em 1,5 Mb/s.
+
+Uma possível explicação está relacionada à contabilização dos bytes
+escritos no socket TCP pelo emissor, que podem permanecer armazenados
+nos buffers do sistema operacional durante o encerramento da medição.
+
+Para avaliar a vazão útil efetivamente entregue, adotou-se o campo
+sum_received do arquivo iperf_flow1.json.
+
+A vazão recebida correspondeu a aproximadamente 95,09% da capacidade
+configurada no enlace.
+
+Os dados originais foram preservados para comparação com as demais
+repetições.
+
+### 2.2. Ocorrência de picos de RTT superiores à previsão teórica
+
+Durante a primeira rodada do experimento de bufferbloat com q=100,
+foram observados picos de RTT superiores a 1 segundo, embora a
+estimativa teórica para a fila completamente ocupada fosse de
+aproximadamente 820 ms.
+
+Os resultados obtidos foram:
+
+- RTT médio: 603,8 ms;
+- Desvio padrão do RTT: 162,5 ms;
+- Ocupação média da fila: 75,51 pacotes;
+- Ocupação máxima da fila: 100 pacotes;
+- Utilização máxima agregada da CPU: 42,42%.
+
+Os picos apresentam uma periodicidade aparente de aproximadamente
+33 segundos e não são acompanhados por aumentos equivalentes na
+ocupação da fila.
+
+A causa dessa divergência permanece em investigação.
+
+Os dados brutos foram preservados para análise e comparação com
+as demais repetições.
+
+**Estado:** Em investigação.
+
+### Investigação dos picos periódicos de RTT
+
+Com o objetivo de investigar os valores de RTT superiores à previsão
+teórica de 820 ms, foram analisados os arquivos ping.txt, queue.csv
+e flow1.csv da primeira repetição com q=100.
+
+Das 2.022 respostas ICMP registradas, 40 apresentaram RTT superior
+a 820 ms, correspondendo a aproximadamente 1,98% das amostras.
+O maior RTT observado foi de 1.443 ms.
+
+Foram identificadas seis interrupções no registro das amostras da
+janela de congestionamento e da ocupação da fila, com duração entre
+aproximadamente 629 e 687 ms.
+
+Essas interrupções ocorreram com periodicidade média de 32,90 s
+e coincidiram temporalmente com os seis grupos de picos de RTT.
+
+Como as anomalias foram observadas simultaneamente nos três
+instrumentos de medição, levantou-se a hipótese de uma interferência
+relacionada à execução ou à temporização do ambiente virtualizado.
+
+A utilização máxima agregada de CPU registrada foi de 42,42%.
+
+Os dados brutos foram preservados. Serão realizados testes adicionais
+para investigar a origem dessa divergência.
+
+**Estado:** Evidências identificadas. Causa em investigação.
+
+### 2.3. Investigação da temporização do ambiente WSL2
+
+Para investigar a origem dos picos periódicos de RTT, foi desenvolvido
+um experimento de controle independente do Mininet.
+
+O teste consistiu na comparação entre os relógios time.time() e
+time.monotonic() do Python, realizando medições em intervalos
+nominais de 10 ms durante 75 segundos.
+
+Foram identificados dois eventos nos quais o relógio do sistema
+apresentou avanços de 684,4 ms e 732,8 ms em relação ao relógio
+monotônico.
+
+O intervalo observado entre esses eventos, considerando o relógio
+do sistema, foi de aproximadamente 32,93 segundos, próximo à
+periodicidade média de 32,90 segundos identificada anteriormente
+nos experimentos de bufferbloat.
+
+Também foram observados intervalos prolongados registrados
+simultaneamente pelos dois relógios, indicando possíveis atrasos
+na execução dos processos.
+
+Os resultados reforçam a hipótese de que parte dos picos de RTT
+esteja relacionada à temporização do ambiente de execução.
+
+Como essas anomalias também foram observadas sem o Mininet,
+tornou-se necessário investigar a sincronização dos relógios
+do ambiente virtualizado.
+
+Nenhuma amostra foi removida ou modificada.
+
+**Estado:** Fenômeno reproduzido em experimento de controle.
+Causa específica e solução em investigação.
+
+### 2.4. Reprodução da anomalia experimental
+
+Com o objetivo de verificar a reprodutibilidade das anomalias
+observadas, realizou-se uma segunda rodada mantendo os mesmos
+parâmetros experimentais e a mesma sessão do WSL2, que apresentava
+23 horas e 20 minutos de atividade.
+
+Os resultados obtidos foram:
+
+| Métrica | Repetição 1 | Repetição 2 |
+|---|---:|---:|
+| RTT médio | 603,8 ms | 613,4 ms |
+| Desvio padrão | 162,5 ms | 200,1 ms |
+| Amostras de RTT | 2022 | 1963 |
+| Lacunas na coleta da fila superiores a 100 ms | 6 | 20 |
+| Maior lacuna | 687 ms | 1691,4 ms |
+
+Na segunda rodada, identificou-se novamente um conjunto de
+interrupções periódicas, apresentando intervalo médio de
+aproximadamente 32,98 segundos.
+
+Esse resultado é compatível com a periodicidade de 32,90 segundos
+observada na primeira rodada e com os 32,93 segundos identificados
+no experimento de controle realizado sem o Mininet.
+
+Diante dessas evidências, decidiu-se realizar uma nova rodada após
+a reinicialização completa do WSL2, mantendo os demais parâmetros
+experimentais constantes.
+
+**Estado:** Anomalia reproduzida. Aguardando experimento após
+reinicialização do ambiente.
+
 ## Parte 3 — Aquecimento teórico e computacional
 
 ## Parte 4 — Medindo a decomposição pitagórica

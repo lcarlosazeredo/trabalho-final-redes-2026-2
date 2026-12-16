@@ -1,0 +1,60 @@
+Iniciando teste de temporização...
+
+Evento 1
+Tempo: 15.1790 s
+Relógio do sistema: 0.6999 s
+Relógio monotônico: 0.0155 s
+Diferença: 0.6844 s
+
+Evento 2
+Tempo: 38.6525 s
+Relógio do sistema: 1.3683 s
+Relógio monotônico: 1.3683 s
+Diferença: -0.0000 s
+
+Evento 3
+Tempo: 39.9554 s
+Relógio do sistema: 1.3029 s
+Relógio monotônico: 1.3029 s
+Diferença: -0.0000 s
+
+Evento 4
+Tempo: 41.1593 s
+Relógio do sistema: 0.2539 s
+Relógio monotônico: 0.2539 s
+Diferença: 0.0000 s
+
+Evento 5
+Tempo: 44.3070 s
+Relógio do sistema: 0.1209 s
+Relógio monotônico: 0.1209 s
+Diferença: 0.0000 s
+
+Evento 6
+Tempo: 44.7168 s
+Relógio do sistema: 0.1763 s
+Relógio monotônico: 0.1763 s
+Diferença: -0.0000 s
+
+Evento 7
+Tempo: 44.8767 s
+Relógio do sistema: 0.1599 s
+Relógio monotônico: 0.1599 s
+Diferença: 0.0000 s
+
+Evento 8
+Tempo: 45.0710 s
+Relógio do sistema: 0.1943 s
+Relógio monotônico: 0.1943 s
+Diferença: 0.0000 s
+
+Evento 9
+Tempo: 47.3751 s
+Relógio do sistema: 0.7429 s
+Relógio monotônico: 0.0101 s
+Diferença: 0.7328 s
+
+Teste finalizado.
+Eventos registrados: 9
+Maior intervalo do sistema: 1.3683 s
+Maior intervalo monotônico: 1.3683 s
