@@ -1,0 +1,66 @@
+\section{Bônus}
+
+\begin{frame}{B4, B5, B6}
+\small
+\begin{itemize}
+\item \textbf{B4}: \texttt{test\_ig\_metrics.py} confere $D_{IS} = U + I$ em 1000 pontos
+      ($\mu = \mathbf 1$ e $\mu = (1, 1/4, 1/9)$, erro $< 10^{-10}$), $U(\lambda x) = U(x)$,
+      detecção de perdas e $\hat s$ do enunciado: 7 testes passam
+\item \textbf{B5}: $\alpha = k+l+1$: IIAD $(1,0)$ e SQRT $(\tfrac12,\tfrac12)$ têm $\alpha = 2$
+      como o Reno (amigáveis ao TCP); binomial $(1,1)$ tem $\alpha = 3$, o mais justo
+\item \textbf{B6}: razão por ciclo $0{,}329 \to 0{,}302 \to \dots \to 0{,}250$: longe da reta
+      justa $U = u^2 + u^4/2 + \dots$ não é só quadrático
+\end{itemize}
+\end{frame}
+
+\begin{frame}{B7: CUBIC não contrai a $\beta^2$}
+\begin{columns}[c]
+\column{0.6\textwidth}
+\includegraphics[width=\linewidth]{p4-cwnd-cubic-n2-B100}
+\column{0.4\textwidth}
+\small
+\begin{itemize}
+\item AIMD com $\beta = 0{,}7$: $\beta^2 = 0{,}49$
+\item medido: \alert{$0{,}81 \pm 0{,}44$} (geom.)
+\item cada fluxo volta ao \alert{seu} $W_{\max}$: estado $(w, W_{\max})$ bidimensional
+\item fluxo 2 leva \textasciitilde 35 s para alcançar o 1
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{B8 e B13: sincronização}
+\begin{columns}[c]
+\column{0.5\textwidth}
+\includegraphics[width=\linewidth]{b13-s-vs-delta}
+\column{0.5\textwidth}
+\scriptsize
+\begin{tabular}{lccc}
+\toprule
+ & todos & $\hat s$ & razão \\
+\midrule
+$n=2$, $B=100$ & 74\% & 0,72 & 0,262 \\
+$n=2$, $B=20$  & 75\% & 0,75 & 0,304 \\
+$n=3$, $B=100$ & 43\% & 0,66 & 0,257 \\
+\bottomrule
+\end{tabular}\\[4pt]
+\small
+$\hat s$ plano a partir de 1,5 RTT $\Rightarrow$ $\Delta = 2$ RTTs\\
+$n = 3$: menos eventos completos, mas razão ainda $\beta^2$\\
+$B = 20 <$ BDP: piso de ruído maior, enlace ocioso
+\end{columns}
+\end{frame}
+
+\begin{frame}{B12: CUBIC na lei de escala}
+\begin{columns}[c]
+\column{0.58\textwidth}
+\includegraphics[width=\linewidth]{b12-scaling-algoritmos}
+\column{0.42\textwidth}
+\small
+\begin{itemize}
+\item ajuste único: $-0{,}605$, $\hat\alpha = 1{,}65$ (entre 2 e 4/3)
+\item $p \ge 5\times10^{-3}$: inclinação $-0{,}52$, janelas iguais às do Reno (região amigável)
+\item $p \le 10^{-3}$: inclinação $-0{,}64$, rumo a $-3/4$
+\item RFC 9438: transição em $p \approx 5{,}5\times10^{-4}$ (RTT 0,1 s)
+\end{itemize}
+\end{columns}
+\end{frame}
