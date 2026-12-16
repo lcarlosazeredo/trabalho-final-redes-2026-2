@@ -202,7 +202,7 @@ de uso e autoria.
 
 | pasta | conteúdo |
 |---|---|
-| `ig_starter/` | código fornecido + `run_p2.sh`, `analise_p2.py` e `plot_all.sh` |
+| `ig_starter/` | código fornecido + `run_p2.sh`, `run_p4.sh`, análises das Partes 2 a 4 e `plot_all.sh` |
 | `ambiente/` | verificação do ambiente (Parte 1) e execução dentro de um kernel UML |
 | `relatorio/` | relatório em LaTeX (`make -C relatorio`) |
 | `slides/` | slides em LaTeX/Beamer (`make -C slides`) |
@@ -212,6 +212,7 @@ de uso e autoria.
 ```bash
 cd ig_starter
 sudo ./run_p2.sh      # Parte 2: q = 20 e q = 100, 3 repetições (~25 min)
+sudo ./run_p4.sh      # Parte 4: Reno, n = 2, B = 100, 5 repetições (~15 min)
 ./plot_all.sh         # regenera figuras/ e resultados/ a partir de dados/, sem Mininet
 ```
 
