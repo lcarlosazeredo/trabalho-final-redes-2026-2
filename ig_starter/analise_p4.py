@@ -82,15 +82,24 @@ def eventos_da_rodada(flows, meta, t, X, names, delta):
     return pd.DataFrame(linhas), t_ss
 
 
-def ciclos(ev: pd.DataFrame, piso: float) -> pd.DataFrame:
-    """Razoes U_{m+1}/U_m entre eventos consecutivos fora do slow start."""
+def ciclos(ev: pd.DataFrame, piso: float, n: int, fator: float) -> pd.DataFrame:
+    """Razoes U_{m+1}/U_m entre eventos consecutivos fora do slow start.
+
+    A previsao U_{m+1}/U_m = beta^2 vale para perdas sincronizadas: entre os dois estados
+    vem a reducao do evento m (todos os fluxos) e o aumento aditivo. Um ciclo e "limpo"
+    se o evento m atingiu todos os fluxos e U_m e U_{m+1} estao acima de fator x piso,
+    o piso de ruido da cwnd inteira, (2 w_bar)^-2.
+    """
     e = ev[ev["limpo_ss"]].reset_index(drop=True)
     linhas = []
     for k in range(len(e) - 1):
         u0, u1 = e.loc[k, "U_antes"], e.loc[k + 1, "U_antes"]
-        linhas.append({"t": e.loc[k, "t"], "U_m": u0, "U_m1": u1, "razao": u1 / u0,
-                       "m_evento": int(e.loc[k, "m"]),
-                       "limpo": bool(u0 > piso and u1 > piso)})
+        sinc = bool(e.loc[k, "m"] == n)
+        acima = bool(u0 > fator * piso and u1 > fator * piso)
+        linhas.append({"t": e.loc[k, "t"], "U_m": u0, "U_m1": u1,
+                       "razao": u1 / u0 if u0 > 0 else np.nan,
+                       "m_evento": int(e.loc[k, "m"]), "sincronizado": sinc,
+                       "acima_do_piso": acima, "limpo": sinc and acima})
     return pd.DataFrame(linhas)
 
 
@@ -134,6 +143,8 @@ def main() -> None:
     ap.add_argument("--config", nargs="*", help="configuracoes (padrao: todas em --dados)")
     ap.add_argument("--delta", type=float, default=None,
                     help="janela de agrupamento em s (padrao: 2 x srtt mediano da rodada)")
+    ap.add_argument("--piso-fator", type=float, default=10.0,
+                    help="ciclo limpo exige U > fator x (2 w_bar)^-2 (padrao 10)")
     args = ap.parse_args()
     os.makedirs("resultados", exist_ok=True)
     os.makedirs("figuras", exist_ok=True)
@@ -161,23 +172,26 @@ def main() -> None:
             ev, t_ss = eventos_da_rodada(flows, meta, t, X, names, delta)
             w_bar = float(np.nanmean(X[t > t_ss])) if np.isfinite(t_ss) else np.nan
             piso = (1.0 / (2.0 * w_bar)) ** 2
-            ci = ciclos(ev, piso) if len(ev) else pd.DataFrame()
+            ci = ciclos(ev, piso, n, args.piso_fator) if len(ev) else pd.DataFrame()
             rep = os.path.basename(run)
             if rep == os.path.basename(runs[0]):
                 figuras(config, t, X, names, dec, ev, c, meta)
             depois_ss = ev[ev["limpo_ss"]] if len(ev) else ev
-            md = depois_ss[depois_ss["m"] == n] if len(ev) else ev
-            md1 = depois_ss[depois_ss["m"] < n] if len(ev) else ev
+            # previsao (i): so faz sentido comparar U antes/depois longe do piso de ruido
+            medivel = depois_ss[depois_ss["U_antes"] > args.piso_fator * piso] if len(ev) else ev
+            md = medivel[medivel["m"] == n] if len(ev) else ev
+            md1 = medivel[medivel["m"] < n] if len(ev) else ev
             limpos = ci[ci["limpo"]] if len(ci) else ci
             t_end = max(df["t_s"].max() for df in flows.values())
             linha = {
                 "config": config, "rep": rep, "n": n, "cc": meta["cc_por_fluxo"][0], "c_pkts": c,
                 "delta_s": delta, "erro_identidade": erro_id, "eventos": len(ev),
                 "eventos_pos_ss": len(depois_ss),
-                "frac_eventos_todos": len(md) / len(depois_ss) if len(depois_ss) else np.nan,
+                "frac_eventos_todos": float((depois_ss["m"] == n).mean()) if len(depois_ss) else np.nan,
+                "eventos_todos_medivel": len(md), "eventos_parciais_medivel": len(md1),
                 "dU_rel_todos_mediana": float(np.median(np.abs(md["U_depois"] / md["U_antes"] - 1)))
                 if len(md) else np.nan,
-                "dU_rel_um_mediana": float(np.median(np.abs(md1["U_depois"] / md1["U_antes"] - 1)))
+                "Udep_sobre_Uant_parcial_mediana": float(np.median(md1["U_depois"] / md1["U_antes"]))
                 if len(md1) else np.nan,
                 "soma_antes_media": float(depois_ss["soma_antes"].mean()) if len(depois_ss) else np.nan,
                 "w_bar": w_bar, "piso_U": piso, "ciclos_limpos": len(limpos),
@@ -212,7 +226,9 @@ def main() -> None:
                        "previsao_beta2": beta ** 2,
                        "frac_eventos_todos": g["frac_eventos_todos"].mean(),
                        "dU_rel_todos_mediana": g["dU_rel_todos_mediana"].mean(),
-                       "dU_rel_um_mediana": g["dU_rel_um_mediana"].mean(),
+                       "Udep_sobre_Uant_parcial_mediana": g["Udep_sobre_Uant_parcial_mediana"].mean(),
+                       "eventos_todos_medivel": int(g["eventos_todos_medivel"].sum()),
+                       "eventos_parciais_medivel": int(g["eventos_parciais_medivel"].sum()),
                        "soma_antes_media": g["soma_antes_media"].mean(), "c_pkts": g["c_pkts"].iloc[0],
                        "vazao_total_mbps": g["vazao_total_mbps"].mean(),
                        "erro_identidade_max": g["erro_identidade"].max()})
