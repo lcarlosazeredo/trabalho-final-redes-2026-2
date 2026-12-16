@@ -1,0 +1,31 @@
+\section{Reprodutibilidade}
+\label{sec:reprod}
+
+\paragraph{Um comando por parte.} Em \texttt{ig\_starter/}:
+\begin{lstlisting}[language=bash]
+sudo ./run_p2.sh        # Parte 2: q = 20 e 100, 3 repeticoes
+sudo ./run_p4.sh        # Parte 4: Reno, n = 2, B = 100, 5 repeticoes
+sudo BONUS=1 ./run_p4.sh   # + bonus B7 (CUBIC) e B8 (n = 3, B = 20)
+sudo ./run_p5.sh        # Parte 5: Reno, 4 valores de p, 3 repeticoes
+sudo CCS="reno cubic" ./run_p5.sh   # + bonus B12 (CUBIC)
+./plot_all.sh           # regenera figuras/ e resultados/ sem rodar o Mininet
+python3 -m pytest -q    # testes das metricas (bonus B4)
+\end{lstlisting}
+Sem Open vSwitch, use \texttt{SWITCH=lxbr}. Na máquina sem \texttt{netem}, as mesmas rodadas
+saem de \texttt{ambiente/rodar\_lote\_uml.sh ambiente/lista\_experimentos.txt}, que roda cada
+linha da lista num kernel UML (Seção~\ref{sec:parte1}).
+
+\paragraph{Dados.} Cada rodada grava os CSVs do \texttt{cwnd\_monitor.py} (\texttt{t\_s,
+flow\_id, cc, cwnd\_pkts, ssthresh\_pkts, srtt\_ms, bytes\_acked}), a fila
+(\texttt{queue.csv}), o ping, a saída do iperf3 e um \texttt{metadata.json} com versão do
+kernel, do Mininet e do iperf3, topologia, $C$, $B$, atrasos, fila, algoritmo por fluxo,
+comandos \texttt{tc}, data, carga da CPU e commit. Os dados brutos (\textasciitilde 54~MB)
+vão num ZIP à parte, sob CC-BY 4.0; as tabelas derivadas estão em
+\texttt{ig\_starter/resultados/}. O código está sob a licença MIT.
+
+\paragraph{Repetições e descartes.} Parte 2: 3 repetições por buffer; Parte 4: 5
+repetições; Parte 5: 3 repetições por valor de $p$; bônus: 3 repetições por configuração.
+Os intervalos de confiança são de 95\%, com t de Student sobre as médias por rodada.
+\textbf{Nenhuma rodada foi descartada.} Em todas, a vazão total bate com a capacidade do
+gargalo (Partes 2 e 4) ou fica abaixo dela por causa da perda aleatória (Parte 5, em que o
+gargalo de 50~Mb/s nunca enche), o que descarta saturação da CPU.
