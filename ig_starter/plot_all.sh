@@ -11,4 +11,5 @@ done
 [ -d dados/p2 ] && $PY analise_p2.py
 $PY parte3.py > /dev/null
 [ -d dados/p4 ] && $PY analise_p4.py
+[ -d dados/p5 ] && $PY analise_p5.py
 echo "figuras em figuras/, tabelas em resultados/"
