@@ -11,3 +11,16 @@
 --n 2 --cc reno --rtt-ms 40 --bw 10 --buffer 100 --stagger 15 --duration 150 --qmon --out dados/p4/reno-n2-B100/rep3
 --n 2 --cc reno --rtt-ms 40 --bw 10 --buffer 100 --stagger 15 --duration 150 --qmon --out dados/p4/reno-n2-B100/rep4
 --n 2 --cc reno --rtt-ms 40 --bw 10 --buffer 100 --stagger 15 --duration 150 --qmon --out dados/p4/reno-n2-B100/rep5
+# Parte 5: Reno, 4 valores de p x 3 repeticoes
+--n 1 --cc reno --rtt-ms 100 --bw 50 --buffer 2000 --loss 0.02 --duration 200 --out dados/p5/reno-p2e-4/rep1
+--n 1 --cc reno --rtt-ms 100 --bw 50 --buffer 2000 --loss 0.1 --duration 200 --out dados/p5/reno-p1e-3/rep1
+--n 1 --cc reno --rtt-ms 100 --bw 50 --buffer 2000 --loss 0.5 --duration 200 --out dados/p5/reno-p5e-3/rep1
+--n 1 --cc reno --rtt-ms 100 --bw 50 --buffer 2000 --loss 2 --duration 200 --out dados/p5/reno-p2e-2/rep1
+--n 1 --cc reno --rtt-ms 100 --bw 50 --buffer 2000 --loss 0.02 --duration 200 --out dados/p5/reno-p2e-4/rep2
+--n 1 --cc reno --rtt-ms 100 --bw 50 --buffer 2000 --loss 0.1 --duration 200 --out dados/p5/reno-p1e-3/rep2
+--n 1 --cc reno --rtt-ms 100 --bw 50 --buffer 2000 --loss 0.5 --duration 200 --out dados/p5/reno-p5e-3/rep2
+--n 1 --cc reno --rtt-ms 100 --bw 50 --buffer 2000 --loss 2 --duration 200 --out dados/p5/reno-p2e-2/rep2
+--n 1 --cc reno --rtt-ms 100 --bw 50 --buffer 2000 --loss 0.02 --duration 200 --out dados/p5/reno-p2e-4/rep3
+--n 1 --cc reno --rtt-ms 100 --bw 50 --buffer 2000 --loss 0.1 --duration 200 --out dados/p5/reno-p1e-3/rep3
+--n 1 --cc reno --rtt-ms 100 --bw 50 --buffer 2000 --loss 0.5 --duration 200 --out dados/p5/reno-p5e-3/rep3
+--n 1 --cc reno --rtt-ms 100 --bw 50 --buffer 2000 --loss 2 --duration 200 --out dados/p5/reno-p2e-2/rep3
