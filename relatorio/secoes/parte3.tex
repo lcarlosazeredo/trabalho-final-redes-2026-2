@@ -1,0 +1,70 @@
+\section{Parte 3: aquecimento teórico e computacional}
+\label{sec:parte3}
+
+As contas desta parte estão em \texttt{ig\_starter/parte3.py}, que usa as funções do
+\texttt{ig\_metrics.py} e grava a saída em \texttt{resultados/p3.txt}.
+
+\paragraph{3.1 O exemplo da Seção 3.} Com $c = 10$ e $\mu = \mathbf{1}$, em $x = (8, 2)$:
+$\text{AM} = 5$, $\text{GM} = \sqrt{16} = 4$, logo
+$U = 2 \log(5/4) = 2 \times 0{,}22314 = 0{,}446287$. A soma é $10 = c$, então $\rho = 1$ e
+$I = 2(1 - \log 1 - 1) = 0$. Depois de uma perda que corta as duas janelas pela metade,
+$x = (4, 1)$: $\text{AM} = 2{,}5$, $\text{GM} = 2$, $U = 2\log 1{,}25 = 0{,}446287$ de novo,
+e $\rho = 0{,}5$, $I = 2(0{,}5 - \log 0{,}5 - 1) = 2(0{,}5 + 0{,}693147 - 1) = 0{,}386294$.
+O \texttt{ig\_metrics.py} dá os mesmos valores até a sexta casa, e
+$D_{IS}(x\|x^\star)$ calculada direto dá $0{,}446287$ e $0{,}832581 = 0{,}446287 + 0{,}386294$,
+conferindo a identidade~(1) nos dois pontos.
+
+\emph{Invariância por escala.} Com $z = x/\mu$,
+\[
+U(\lambda x) = n \log \frac{\frac1n \sum_r \lambda z_r}{\left(\prod_r \lambda z_r\right)^{1/n}}
+             = n \log \frac{\lambda\, \text{AM}(z)}{\lambda\, \text{GM}(z)} = U(x),
+\]
+porque tanto a média aritmética quanto a geométrica são homogêneas de grau 1. Uma perda que
+atinge todos os fluxos ao mesmo tempo é exatamente $x \mapsto \beta x$, então não muda $U$:
+ela só move o ponto ao longo do raio que sai da origem, sem mudar as proporções entre os
+fluxos. Numericamente, em 1000 sorteios de $x$ e $\lambda$ a maior diferença
+$|U(\lambda x) - U(x)|$ foi $1{,}3 \times 10^{-14}$, que é erro de arredondamento.
+
+\paragraph{3.2 Por que $\beta^2$.} Para $n = 2$ e $x = (1+u, 1-u)$:
+$\text{AM} = 1$, $\text{GM} = \sqrt{1 - u^2}$ e $U = -\log(1 - u^2) = u^2 + u^4/2 + \dots$
+
+\begin{table}[H]
+\centering
+\begin{tabular}{cccc}
+\toprule
+$u$ & $U$ & $u^2$ & $U/u^2$ \\
+\midrule
+0,2  & 0,040822 & 0,0400 & 1,0205 \\
+0,1  & 0,010050 & 0,0100 & 1,0050 \\
+0,05 & 0,002503 & 0,0025 & 1,0013 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent Perto da reta justa $U \approx u^2$: a injustiça é o \emph{quadrado} do desvio
+relativo. Se a cada ciclo o desvio encolhe por um fator $\beta$ ($u \mapsto \beta u$), então
+$U \mapsto \beta^2 U$. No Reno, com $\beta = 1/2$, a razão por ciclo é $1/4$, e não $1/2$. O
+desvio encolhe por $\beta$ porque, com perdas sincronizadas, o mapa de um estado logo antes
+de uma perda para o próximo é $x' = \beta x + (1-\beta)x^\star$ (a MD multiplica tudo por
+$\beta$ e o AI devolve a mesma quantidade a cada fluxo): a diferença entre os fluxos é
+multiplicada por $\beta$, e a média volta ao mesmo valor.
+
+\paragraph{B3 (bônus) Amplitude de $I$ no regime permanente.} Em regime $U \approx 0$ e,
+antes de cada perda, $\rho = 1$ ($I = 0$); logo depois, $\rho = \beta$ e
+$I = n(\beta - \log\beta - 1)$:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lcc}
+\toprule
+ & $n = 2$ & $n = 3$ \\
+\midrule
+Reno ($\beta = 0{,}5$)  & 0,3863 & 0,5794 \\
+CUBIC ($\beta = 0{,}7$) & 0,1133 & 0,1700 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent A amplitude cresce linearmente com $n$ e é bem menor no CUBIC, que corta menos a
+janela. Na Figura~\ref{fig:p4decomp} o $I$ do Reno com $n = 2$ sobe até
+\textasciitilde 0,39 logo depois de cada perda sincronizada, como previsto.

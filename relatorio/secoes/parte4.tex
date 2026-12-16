@@ -1,0 +1,159 @@
+\section{Parte 4: medindo a decomposição pitagórica}
+\label{sec:parte4}
+
+\paragraph{Montagem.} Topologia haltere com $n = 2$ emissores Reno, $C = \SI{10}{Mb/s}$,
+RTT de propagação de \SI{40}{ms} para os dois, $B = 100$ pacotes só no enlace
+$s_1 \to s_2$, fluxo 2 começando \SI{15}{s} depois do fluxo 1 e \SI{150}{s} depois do início do
+último fluxo (\texttt{run\_p4.sh}); cinco repetições. A cwnd, o ssthresh e o srtt de cada
+fluxo são amostrados a cada \SI{10}{ms}. Como os RTTs de propagação são iguais, usamos
+$x_r = \text{cwnd}_r$ em pacotes e $\mu = \mathbf{1}$. O BDP é
+$\SI{10}{Mb/s} \times \SI{40}{ms} / (1500 \times 8) = 33{,}3$ pacotes, então
+$c = \text{BDP} + B = 133{,}3$ pacotes. Toda a análise está em \texttt{analise\_p4.py}.
+
+Duas checagens de sanidade antes dos resultados. A vazão total depois do slow start foi de
+$9{,}53$ a $9{,}55$~Mb/s nas cinco rodadas, contra um máximo de \emph{goodput} de
+$10 \times 1448/1514 = 9{,}56$~Mb/s: a CPU não limitou o experimento. E a soma das janelas
+imediatamente antes das perdas foi, em média, $134{,}7$ pacotes, a 1\% de
+$c = 133{,}3$: a ``capacidade'' em pacotes da Parte~2 descreve bem onde as perdas acontecem.
+
+\paragraph{4.1 Janelas e eventos de perda.} A Figura~\ref{fig:p4cwnd} mostra as duas cwnd
+da repetição 1. O fluxo 1 sai do slow start com um pico de 250 pacotes e entra no dente de
+serra sozinho; aos \SI{15}{s} o fluxo 2 entra em slow start. Os eventos de perda são as
+quedas simultâneas: na maioria deles os dois fluxos caem juntos (linhas vermelhas), mas em
+cerca de um quarto deles só um fluxo reduz (linhas cinza).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{p4-cwnd-reno-n2-B100}
+\caption{\texttt{p4-cwnd-reno-n2-B100.png}: cwnd dos dois fluxos (repetição 1), a soma e
+$c = \text{BDP} + B$. Linhas verticais: eventos de perda detectados (vermelho: os dois fluxos
+reduziram; cinza: só um).}
+\label{fig:p4cwnd}
+\end{figure}
+
+\paragraph{4.2 $U$, $I$ e $D_{IS}$ ao longo do tempo.} A Figura~\ref{fig:p4decomp} mostra as
+três quantidades. A identidade $D_{IS} = U + I$ vale em todas as amostras com os dois fluxos
+ativos: o maior erro, nas cinco rodadas, foi $2{,}4 \times 10^{-15}$, que é o erro de ponto
+flutuante. O desenho mostra bem os dois papéis: $I$ (laranja) é o dente de serra da
+eficiência, salta para \textasciitilde 0,39 a cada perda sincronizada (a amplitude
+$n(\beta - \log\beta - 1)$ do item B3) e volta a zero quando o enlace enche; $U$ (azul) quase
+não se mexe nas perdas sincronizadas e cai continuamente durante o aumento aditivo. Os
+saltos de $U$ para \textasciitilde 0,1 acontecem nas perdas que atingem um fluxo só. Entre
+esses saltos, $U$ desce em escada até o piso de ruído, de \textasciitilde $10^{-4}$, onde a
+diferença entre as janelas é de um pacote.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{p4-decomp-reno-n2-B100}
+\caption{\texttt{p4-decomp-reno-n2-B100.png}: $U(t)$, $I(t)$ e $D_{IS}(x(t)\|x^\star)$
+(repetição 1, escala log).}
+\label{fig:p4decomp}
+\end{figure}
+
+\paragraph{4.3 Detecção das perdas e a previsão (i).}
+\label{sec:p4-deteccao}
+A \texttt{detect\_backoffs} marca uma redução de janela quando o ssthresh muda para um valor
+abaixo da cwnd anterior. No Linux a cwnd cai aos poucos durante a recuperação (PRR), ao
+longo de cerca de um RTT, então a queda entre duas amostras seguidas é pequena e não serve
+de sinal; o ssthresh muda de uma vez no início da recuperação. Encontramos um caso em que
+só o ssthresh não basta: num dente de serra muito regular (Parte 2, $q = 100$) o pico é
+sempre 96 e o ssthresh novo é sempre 48, igual ao anterior, e nenhuma ``mudança'' aparece.
+Por isso a função também conta como redução todo trecho de queda contínua da cwnd com queda
+total maior que 20\% (em \emph{congestion avoidance} a cwnd só diminui numa redução), desde
+que não haja uma mudança de ssthresh no mesmo trecho. Reduções em que a cwnd chega a 1 ou 2
+são timeouts e ficam numa lista à parte (não houve nenhum nas rodadas da Parte 4). As
+reduções de todos os fluxos são então agrupadas em eventos: entram no mesmo evento as
+reduções até $\Delta$ segundos depois da primeira. Os intervalos entre reduções de fluxos
+diferentes são bimodais: até \SI{0,17}{s} dentro de um mesmo episódio de congestionamento e
+mais de \SI{2,2}{s} entre episódios. Com $\Delta$ igual a um srtt (\SI{0,13}{s}) parte dos
+eventos sincronizados era cortada em dois; usamos $\Delta = 2\,\text{srtt} \approx
+\SI{0,26}{s}$.
+
+Para cada evento comparamos $U$ na última amostra antes da primeira redução com $U$ logo
+depois da redução multiplicativa, usando o novo ssthresh dos fluxos que reduziram (o alvo da
+MD) e a cwnd dos que não reduziram. A Figura~\ref{fig:p4ud} mostra o resultado para os 117
+eventos das cinco rodadas em que $U$ estava acima de 10 vezes o piso de ruído:
+
+\begin{itemize}
+\item \textbf{Quando os dois fluxos reduzem} (85 eventos), os pontos ficam na diagonal: a
+previsão (i) vale. A variação relativa mediana de $U$ foi de 12\%, e ela vem de
+arredondamento: o ssthresh é inteiro e o Linux usa $\max(\text{cwnd}/2, 2)$ calculado na
+hora em que cada fluxo detecta a perda, não no mesmo instante para os dois. Um exemplo da
+rodada 1: $(85, 50) \to (42, 25)$, $U$ passou de $0{,}0696$ para $0{,}0665$ (4\%). Perto do
+piso a variação relativa fica maior porque meio pacote de arredondamento já é uma fração
+grande da diferença entre as janelas.
+\item \textbf{Quando só um fluxo reduz} (32 eventos), a previsão falha, como deveria: a MD
+deixa de ser $x \mapsto \beta x$. Se reduz o fluxo maior, $U$ despenca (de $0{,}15$ para
+$0{,}002$, por exemplo); se reduz o menor, $U$ sobe (de $0{,}07$ para $0{,}35$). A razão
+mediana depois/antes nesses eventos foi de 7,7. Em 26\% de todos os eventos depois do slow
+start só um fluxo reduziu.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\linewidth]{p4-U-antes-depois-reno-n2-B100}
+\caption{$U$ imediatamente antes e imediatamente depois de cada evento de perda (cinco
+rodadas). Perdas sincronizadas ficam na diagonal.}
+\label{fig:p4ud}
+\end{figure}
+
+Um detalhe dos dados: a injustiça inicial grande (o fluxo 1 com \textasciitilde 120
+pacotes contra \textasciitilde 25 do fluxo 2) não desaparece pela contração lenta de
+$\beta^2$ por ciclo. Ela some em um ou dois eventos, e por um caminho que a teoria não
+cobre: o slow start do fluxo 2 dobra a janela a cada RTT, e logo em seguida vem uma perda
+que atinge só o fluxo maior. Na rodada 1, por exemplo, $(90, 45) \to (45, 45)$ aos
+\SI{20,4}{s}, e $U$ vai de $0{,}118$ a zero de uma vez. Por isso os ciclos que medem a
+contração vêm dos ``episódios'' que começam depois de cada perda dessincronizada.
+
+\paragraph{4.4 Razão por ciclo.} Seja $U_m$ a injustiça imediatamente antes do evento $m$.
+Um ciclo $m \to m+1$ entra na conta (``ciclo limpo'') se: (a) os dois fluxos já saíram do
+slow start; (b) o evento $m$ atingiu os dois fluxos, que é a hipótese da previsão (iii); e
+(c) $U_m$ e $U_{m+1}$ estão acima de 10 vezes o piso de ruído $(2\bar w)^{-2}$, com $\bar w$
+a janela média por fluxo ($\bar w \approx 53$, piso $\approx 9 \times 10^{-5}$; acima de 10
+vezes o piso a diferença entre as janelas é de pelo menos uns 3 pacotes).
+
+\begin{table}[H]
+\centering
+\caption{Razão $U_{m+1}/U_m$ nos ciclos limpos, Reno, $n = 2$, $B = 100$.}
+\label{tab:p4}
+\begin{tabular}{lccccc}
+\toprule
+rodada & 1 & 2 & 3 & 4 & 5 \\
+\midrule
+ciclos limpos & 13 & 15 & 9 & 15 & 17 \\
+razão média   & 0,306 & 0,238 & 0,273 & 0,238 & 0,256 \\
+\bottomrule
+\end{tabular}
+
+\vspace{6pt}
+\begin{tabular}{lc}
+\toprule
+média das 5 rodadas, IC 95\% (t, 4 g.l.) & $\mathbf{0{,}262 \pm 0{,}035}$ \\
+média geométrica por rodada, IC 95\%     & $0{,}255 \pm 0{,}028$ \\
+previsão $\beta^2$                       & $0{,}25$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A razão média por ciclo foi $0{,}262 \pm 0{,}035$ (IC 95\%, cinco repetições, 69 ciclos
+limpos), e o intervalo contém a previsão $\beta^2 = 0{,}25$. A resposta não depende das
+escolhas de análise: com o limiar em 5 ou 20 vezes o piso, a média vai para
+$0{,}260 \pm 0{,}040$ e $0{,}257 \pm 0{,}028$; com $\Delta$ de \SI{0,13}{s} ou
+\SI{0,40}{s}, para $0{,}263$ e $0{,}262$. O que muda bastante é a fração de eventos
+classificados como sincronizados quando $\Delta$ é pequeno demais (de 74\% para 50\% com
+$\Delta = \SI{0,13}{s}$), o que confirma a escolha de $\Delta = 2$~srtt. A
+Figura~\ref{fig:p4razoes} mostra que a dispersão entre ciclos é grande (de 0,15 a 0,65), e
+os valores mais altos aparecem com $U$ mais perto do piso, onde a cwnd inteira pesa mais.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{p4-razoes-reno-n2-B100}
+\caption{Razões $U_{m+1}/U_m$ de todos os ciclos limpos, por rodada.}
+\label{fig:p4razoes}
+\end{figure}
+
+Conseguimos 69 ciclos limpos em cinco rodadas de \SI{150}{s}, de um total de 181 ciclos
+depois do slow start. Os outros 112 caem fora por dois motivos: em 47 o evento não atingiu
+os dois fluxos, e em 65 $U$ já estava perto do piso, porque depois de três ou quatro ciclos
+sincronizados as janelas ficam a um pacote uma da outra e não há mais o que medir até a
+próxima perda dessincronizada.
