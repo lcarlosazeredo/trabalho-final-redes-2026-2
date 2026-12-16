@@ -174,6 +174,27 @@ def detect_backoffs(t, cwnd, ssthresh=None, drop_frac: float = 0.2,
     return np.asarray(reducoes), np.asarray(timeouts)
 
 
+def backoffs_of_run(flows: dict[str, pd.DataFrame]) -> list[tuple[float, str]]:
+    """Reducoes (sem timeouts) de todos os fluxos de uma rodada, como (t, fluxo), ordenadas."""
+    todas = []
+    for name, df in flows.items():
+        tr, _ = detect_backoffs(df["t_s"], df["cwnd_pkts"], df["ssthresh_pkts"])
+        todas += [(float(x), name) for x in tr]
+    return sorted(todas)
+
+
+def group_events(backoffs: list[tuple[float, str]], delta: float) -> list[list[tuple[float, str]]]:
+    """Agrupa reducoes em eventos: cada evento comeca na primeira reducao ainda nao
+    agrupada e inclui as reducoes ate delta segundos depois dela."""
+    eventos: list[list[tuple[float, str]]] = []
+    for tb, f in sorted(backoffs):
+        if eventos and tb - eventos[-1][0][0] <= delta:
+            eventos[-1].append((tb, f))
+        else:
+            eventos.append([(tb, f)])
+    return eventos
+
+
 def sync_estimate(backoffs: list[tuple[float, str]], n: int, delta: float) -> tuple[float, float]:
     """Estimador da sincronizacao de perdas, s_hat = (m_bar - 1)/(n - 1).
 
