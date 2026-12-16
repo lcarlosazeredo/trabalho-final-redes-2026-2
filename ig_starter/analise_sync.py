@@ -42,6 +42,9 @@ def main() -> None:
         flows, meta = load_run(run)
         n = len(flows)
         b = backoffs_of_run(flows)
+        primeira = [min(t for t, f in b if f == nm) for nm in flows if any(f == nm for _, f in b)]
+        t_ss = max(primeira) if len(primeira) == n else np.inf
+        b = [(t, f) for t, f in b if t > t_ss + 1e-9]
         srtt = pd.concat([df["srtt_ms"] for df in flows.values()]).median() / 1e3
         for k in FATORES:
             s, m = sync_estimate(b, n, k * srtt)
