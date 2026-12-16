@@ -177,6 +177,91 @@ experimentais constantes.
 **Estado:** Anomalia reproduzida. Aguardando experimento após
 reinicialização do ambiente.
 
+### 2.5. Comparação dos relógios do Windows e do WSL2 em 16/12/2026
+
+Após reiniciar o WSL2, o teste de 75 s ainda registrou três saltos de
+599,8 a 660,4 ms. No controle seguinte, as três novas respostas NTP
+coincidiram com avanços do relógio do sistema de 514,717 ms, 577,326 ms
+e 584,883 ms em relação ao relógio monotônico.
+
+Com a sincronização implícita do Hyper-V ativa, comparamos dois intervalos
+de aproximadamente 100 s, sem tráfego do Mininet. Entre as medições,
+pausamos o cliente NTP adicional do Ubuntu com
+`sudo systemctl stop systemd-timesyncd.service`. Mantivemos a sincronização
+do WSL com o Windows. A pausa só vale para a sessão atual.
+
+| Medição de tempo decorrido | Antes | Após a pausa |
+|---|---:|---:|
+| Cronômetro do Windows | 101,922 s | 99,968 s |
+| Linux, CLOCK_MONOTONIC_RAW | 101,982 s | 100,001 s |
+| Linux, CLOCK_MONOTONIC | 99,999 s | 100,000 s |
+| Linux, relógio do sistema | 101,900 s | 100,000 s |
+| Saltos acima de 100 ms entre o relógio do sistema e o monotônico | 3 | 0 |
+
+O Windows cronometrou a chegada das linhas. A comunicação entre os
+sistemas introduz variação nessa medida. No Linux, a diferença entre os
+intervalos bruto e monotônico caiu de 1,983 s para menos de 0,1 ms.
+Ao repetir `teste_relogio.py` por 75 s, o maior intervalo observado
+foi de 95,7 ms, abaixo do limiar de 100 ms do teste.
+
+Os resultados são compatíveis com um conflito entre os mecanismos de
+sincronização, conforme a [documentação do Ubuntu no WSL](https://ubuntu.com/wsl/docs/stable/explanation/time-sync/).
+Para restaurar o serviço na mesma sessão, usar
+`sudo systemctl start systemd-timesyncd.service` após as coletas.
+
+Em `diagnosticos/lcarlos/`, executar `comparar_relogios.ps1` pelo PowerShell
+para repetir a comparação. Os registros `relogios-20261216-175458.txt` e
+`relogios-20261216-175837.txt` correspondem a antes e depois da pausa.
+O controle adicional está em `resultado_apos_pausa_timesyncd.txt`.
+
+**Estado:** Correção validada nas repetições 3 e 4 do experimento
+com buffer de 100 pacotes. Os picos periódicos de RTT deixaram
+de ser observados.
+
+### 2.6. Validação da correção e influência da carga computacional
+
+Após a correção da sincronização dos relógios, foram realizadas
+duas novas repetições do experimento com buffer de 100 pacotes,
+mantendo os mesmos parâmetros experimentais.
+
+Durante a terceira repetição, havia uma operação de extração
+de uma imagem ISO em execução no Windows. Na quarta repetição,
+essa operação já havia sido encerrada.
+
+Os resultados obtidos foram:
+
+| Métrica | Repetição 3 | Repetição 4 |
+|---|---:|---:|
+| RTT médio | 593,6 ms | 591,1 ms |
+| RTT máximo | 836 ms | 802 ms |
+| Desvio padrão do RTT | 126,8 ms | 127,0 ms |
+| Ocupação média da fila | 75,57 | 75,55 |
+| Ocupação máxima da fila | 100 | 100 |
+| Vazão média recebida | 1,421 Mb/s | 1,426 Mb/s |
+| Utilização média da CPU | 26,26% | 21,25% |
+| Utilização máxima da CPU | 63,60% | 40,85% |
+| Maior intervalo de coleta da fila | 143,3 ms | 44,6 ms |
+
+As duas repetições apresentaram resultados próximos quanto à
+ocupação média da fila, à vazão e ao RTT médio.
+
+Na quarta repetição, observou-se uma redução da utilização da
+CPU e maior regularidade na coleta das amostras.
+
+Embora esses resultados sejam compatíveis com uma possível
+interferência de processos concorrentes, as medições realizadas
+são insuficientes para estabelecer uma relação causal.
+
+Em ambas as repetições, os picos periódicos de RTT observados
+anteriormente desapareceram, reforçando a eficácia da correção
+adotada para a sincronização dos relógios.
+
+Decidiu-se preservar todas as repetições e realizar os próximos
+experimentos evitando atividades computacionalmente intensivas
+em paralelo.
+
+**Estado:** Correção validada experimentalmente.
+
 ## Parte 3 — Aquecimento teórico e computacional
 
 ## Parte 4 — Medindo a decomposição pitagórica
