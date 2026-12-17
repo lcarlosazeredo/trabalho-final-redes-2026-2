@@ -17,12 +17,17 @@ sudo modprobe tcp_scalable           # para a Parte 5
 | arquivo | o que faz |
 |---|---|
 | `dumbbell.py` | topologia haltere com `n` emissores; RTT por fluxo; gargalo com taxa `C`, buffer `B`, RED ou perda aleatória; inicia os fluxos escalonados e os monitores; grava CSVs e `metadata.json` |
-| `cwnd_monitor.py` | amostra `ss -tin` dentro do host emissor (chamado pelo `dumbbell.py`) |
-| `ig_metrics.py` | injustiça `U`, ineficiência `I`, `D_IS`, leitura e alinhamento dos CSVs. **Dois TODOs fazem parte do trabalho**: `detect_backoffs` (Parte 4) e `sync_estimate` (bônus de sincronização) |
+| `cwnd_monitor.py` | amostra a janela dentro do host emissor (chamado pelo `dumbbell.py`); **(grupo)** lê o kernel por netlink `sock_diag`, ou `ss -tin` com `--metodo ss` |
+| `ig_metrics.py` | injustiça `U`, ineficiência `I`, `D_IS`, leitura e alinhamento dos CSVs. **(grupo)** `detect_backoffs` (Parte 4), `group_events` e `sync_estimate` (bônus B13) implementados |
 | `plot_cwnd.py` | gráfico da cwnd por fluxo, mais a fila (`--qmon`) e o RTT do ping (`--ping`) quando houver |
 | `run_p4.sh` | varredura de exemplo da Parte 4, com repetições e retomada |
 | `simula_aimd.py` | verificação numérica da teoria (Seção 3 do enunciado): identidade pitagórica, contração por β², expoentes binomiais, interpolação por sincronização parcial; `--skip-interpolation` pula a parte mais lenta |
 | `simula_cubic.py` | expoente 4/3 do CUBIC sob perda periódica |
+| `run_p2.sh`, `run_p4.sh`, `run_p5.sh` | **(grupo)** uma linha de comando por parte, com repetições e retomada |
+| `analise_p2.py`, `analise_p4.py`, `analise_p5.py` | **(grupo)** tabelas e figuras de cada parte, com IC 95% |
+| `parte3.py`, `analise_sync.py` | **(grupo)** contas da Parte 3 e B3; estimador de sincronização (B8, B13) |
+| `estatistica.py`, `test_ig_metrics.py` | **(grupo)** IC de 95% (t de Student); testes das métricas (B4) |
+| `plot_all.sh` | **(grupo)** regenera `figuras/` e `resultados/` a partir de `dados/`, sem Mininet |
 
 ## Uso
 
