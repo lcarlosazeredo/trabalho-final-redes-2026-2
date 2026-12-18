@@ -156,8 +156,8 @@ repetições      & 3 & 2 & 3 & 2 \\
 \item Com o mesmo script, o WSL2 dá \alert{602,7 ms} contra 603,8 ms do UML ($-0{,}2\%$)
 \item A diferença era de método, não de rede:
   \begin{itemize}
-  \item nós descartamos os 20~s iniciais (slow start) e os pings depois do fim do fluxo
-  \item esses pings encontram a fila vazia (RTT $\approx$ 20~ms) e puxam a média para baixo
+  \item nós descartamos os 20~s iniciais, com a fila ainda enchendo: cerca de $+7$~ms na média
+  \item e os $\approx$35 pings depois do fim do fluxo, com a fila vazia (RTT $\approx$ 20~ms): cerca de $+3$~ms
   \end{itemize}
 \item Lição: comparar ambientes exige o \alert{mesmo pós-processamento}
 \item O WSL2 só ficou confiável depois de parar o \texttt{systemd-timesyncd}:
@@ -201,7 +201,7 @@ Desvio encolhe por $\beta$ $\Rightarrow$ $U$ encolhe por $\beta^2 = 0{,}25$
 \midrule
 $U(8,2) = U(4,1)$ & 0,446287 & 0,446287 \\
 $I(4,1)$ & 0,386294 & 0,386294 \\
-$|D_{IS} - (U + I)|$ & $< 10^{-14}$ & $4{,}4 \times 10^{-16}$ \\
+$D_{IS}(4,1) = U + I$ & 0,832581 & 0,832581 \\
 $U/u^2$ com $u = 0{,}05$ & 1,0013 & 1,001252 \\
 \bottomrule
 \end{tabular}
