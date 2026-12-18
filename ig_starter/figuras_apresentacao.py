@@ -6,6 +6,7 @@ Usa os dados brutos e os CSVs ja gerados por plot_all.sh (resultados/). Grava fi
     ap-p2-bufferbloat.png      RTT medio e vazao para q = 20 e q = 100
     ap-p4-janelas.png          janelas dos dois fluxos Reno e perdas sincronizadas (30 s)
     ap-p4-razoes.png           histograma da razao U_{m+1}/U_m nos ciclos limpos
+    ap-p5-escala.png           janela media x perda do Reno, com a lei de Mathis
     ap-comparacao-p2.png       UML x WSL2 (se resultados/comparacao_p2.csv existir)
     ap-p2-serra-ambientes.png  dente de serra nos dois ambientes (se --wsl2 existir)
 
@@ -124,6 +125,27 @@ def razoes_p4(cfg: str = "reno-n2-B100") -> None:
     salva(fig, "ap-p4-razoes.png")
 
 
+def escala_p5(cc: str = "reno") -> None:
+    rod = pd.read_csv("resultados/p5_rodadas.csv")
+    rod = rod[rod.cc == cc]
+    aj = pd.read_csv("resultados/p5_ajuste.csv").set_index("cc").loc[cc]
+    med = rod.groupby("p").w_bar.mean()
+    fig, a = plt.subplots(figsize=TAM)
+    a.scatter(rod.p, rod.w_bar, s=40, color=AZUL, alpha=0.45, label="cada rodada")
+    a.scatter(med.index, med.values, s=140, color=AZUL, zorder=3, label="média por p")
+    ps = np.logspace(np.log10(rod.p.min()) - 0.15, np.log10(rod.p.max()) + 0.15, 50)
+    a.plot(ps, 1.22 / np.sqrt(ps), "--", color=CINZA, label=r"Mathis: $1{,}22/\sqrt{p}$")
+    a.plot(ps, np.exp(aj.intercepto) * ps ** aj.inclinacao, color=VERMELHO,
+           label=f"ajuste: inclinação {aj.inclinacao:.3f}, α̂ = {aj.alpha_hat:.2f}".replace(".", ","))
+    a.set_xscale("log")
+    a.set_yscale("log")
+    a.set_xlabel("probabilidade de perda por pacote p")
+    a.set_ylabel("janela média (pacotes)")
+    a.legend(frameon=False)
+    a.set_title("Reno: janela média cai com 1/√p, como prevê a lei de Mathis (α = 2)")
+    salva(fig, "ap-p5-escala.png")
+
+
 def comparacao() -> None:
     """Diferenca relativa WSL2 - UML de cada metrica (as escalas de q = 20 e q = 100 nao cabem juntas)."""
     caminho = "resultados/comparacao_p2.csv"
@@ -177,6 +199,8 @@ def main() -> None:
     bufferbloat()
     janelas_p4("dados/p4/reno-n2-B100/rep1", 20.0, 30.0)
     razoes_p4()
+    if os.path.exists("resultados/p5_ajuste.csv"):
+        escala_p5()
     comparacao()
     if os.path.isdir(os.path.join(args.wsl2, "q100", "rep3")):
         serra_ambientes("dados/p2/q100/rep1", os.path.join(args.wsl2, "q100", "rep3"))
