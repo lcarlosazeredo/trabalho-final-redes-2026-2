@@ -102,8 +102,8 @@ def janelas_p4(run: str, t0: float, dur: float) -> None:
     a.plot([], [], color=CINZA, lw=1.4, ls=":", label="perda em um só")
     a.set_xlabel("tempo (s)")
     a.set_ylabel("cwnd (pacotes)")
-    a.set_ylim(0, 110)
-    a.legend(loc="upper right", ncol=2, frameon=False)
+    a.set_ylim(0, 125)
+    a.legend(loc="upper center", ncol=4, fontsize=13, framealpha=1, edgecolor="white")
     a.set_title("2 fluxos Reno: as perdas costumam atingir os dois ao mesmo tempo")
     salva(fig, "ap-p4-janelas.png")
 
