@@ -777,3 +777,82 @@ tabela.to_csv(
     pasta / "eventos-rep4.csv",
     index=False
 )
+
+# Questão 4.4 - Razão entre ciclos
+
+razoes = []
+
+for i in range(1, len(tabela) - 1):
+
+    atual = tabela.iloc[i]
+    seguinte = tabela.iloc[i + 1]
+
+    if atual["fluxos"] != 2:
+        continue
+
+    U_m = atual["U_antes"]
+    U_seguinte = seguinte["U_antes"]
+
+    piso = 1 / atual["soma_antes"]**2
+
+    piso_seguinte = 1 / seguinte["soma_antes"]**2
+
+    if U_m <= 10 * piso:
+        continue
+
+    if U_seguinte <= 10 * piso_seguinte:
+        continue
+
+    razao = U_seguinte / U_m
+
+    razoes.append(razao)
+
+    print(
+        f"Ciclo {i + 1}: "
+        f"Razão = {razao:.6f}"
+    )
+
+beta = 0.5
+
+print()
+print("Questão 4.4")
+
+print(f"Ciclos limpos: {len(razoes)}")
+
+print(f"Razão média: {np.mean(razoes):.6f}")
+
+print(f"Previsão teórica: {beta**2:.6f}")
+
+# Questão 4.4 - Intervalo de confiança de 95%
+
+from scipy.stats import t as student
+
+medias = np.array([
+    0.282750,
+    0.303579,
+    0.240131,
+    0.267302,
+    0.308520
+])
+
+media = np.mean(medias)
+
+desvio = np.std(medias, ddof=1)
+
+N = len(medias)
+
+critico = student.ppf(0.975, N - 1)
+
+margem = critico * desvio / np.sqrt(N)
+
+print()
+print("Intervalo de confiança de 95%")
+
+print(f"Média: {media:.6f}")
+print(f"Desvio padrão: {desvio:.6f}")
+print(f"Margem: {margem:.6f}")
+
+print(
+    f"IC 95%: "
+    f"[{media-margem:.6f}, {media+margem:.6f}]"
+)
