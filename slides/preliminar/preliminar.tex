@@ -108,6 +108,16 @@ duração do dente (s)     & $1{,}68$ (prev. 1,58) & $28{,}8$ (prev. 28,2) \\
 \end{itemize}
 \end{frame}
 
+\begin{frame}{Bufferbloat em uma figura}
+\centering
+\includegraphics[width=\textwidth]{ap-p2-bufferbloat}
+\end{frame}
+
+\begin{frame}{Dente de serra e RTT andam juntos}
+\centering
+\includegraphics[width=\textwidth]{ap-p2-serra}
+\end{frame}
+
 \begin{frame}{Comparação preliminar entre os ambientes (Parte 2)}
 \centering\small
 \begin{tabular}{lcccc}
@@ -126,6 +136,32 @@ repetições      & 3 & 2 & 3 & 2 \\
 \item no ambiente B, só as repetições após a correção do relógio entram em $q = 100$
 \item diferença menor que 2\% no RTT médio e menor que 1\% na vazão
 \item na entrega final: Partes 4 e 5 também no ambiente B e a comparação completa
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Mesma análise nos dois ambientes}
+\centering
+\includegraphics[width=0.92\textwidth]{ap-comparacao-p2}\\
+\small rodamos o \texttt{analise\_p2.py} nos dados do UML e do WSL2 (q = 100: só as repetições após a correção do relógio)
+\end{frame}
+
+\begin{frame}{O mesmo dente de serra}
+\centering
+\includegraphics[width=\textwidth]{ap-p2-serra-ambientes}
+\end{frame}
+
+\begin{frame}{Por que 591 ms virou 602 ms?}
+\begin{itemize}
+\item Na primeira comparação, cada ambiente usou o seu script: o RTT médio do WSL2 dava 591--594 ms
+\item Com o mesmo script, o WSL2 dá \alert{602,7 ms} contra 603,8 ms do UML ($-0{,}2\%$)
+\item A diferença era de método, não de rede:
+  \begin{itemize}
+  \item nós descartamos os 20~s iniciais (slow start) e os pings depois do fim do fluxo
+  \item esses pings encontram a fila vazia (RTT $\approx$ 20~ms) e puxam a média para baixo
+  \end{itemize}
+\item Lição: comparar ambientes exige o \alert{mesmo pós-processamento}
+\item O WSL2 só ficou confiável depois de parar o \texttt{systemd-timesyncd}:
+      antes, saltos de $\approx$0,6~s no relógio a cada 33~s (RTT de até 1,4~s)
 \end{itemize}
 \end{frame}
 
@@ -155,6 +191,25 @@ $u$ & $U$ & $U/u^2$\\
 \raggedright
 Desvio encolhe por $\beta$ $\Rightarrow$ $U$ encolhe por $\beta^2 = 0{,}25$
 \end{columns}
+\end{frame}
+
+\begin{frame}{Parte 3 conferida nos dois códigos}
+\centering\small
+\begin{tabular}{lcc}
+\toprule
+ & nosso \texttt{parte3.py} & \texttt{analisar\_p3.py} (Carlos) \\
+\midrule
+$U(8,2) = U(4,1)$ & 0,446287 & 0,446287 \\
+$I(4,1)$ & 0,386294 & 0,386294 \\
+$|D_{IS} - (U + I)|$ & $< 10^{-14}$ & $4{,}4 \times 10^{-16}$ \\
+$U/u^2$ com $u = 0{,}05$ & 1,0013 & 1,001252 \\
+\bottomrule
+\end{tabular}
+\vfill
+\begin{itemize}\small
+\item implementações independentes, mesmos números até a 6.ª casa
+\item razão entre ciclos com $u \to u/2$: 0,2462 $\to$ 0,2491 $\to$ 0,2498, tendendo a $\beta^2 = 0{,}25$
+\end{itemize}
 \end{frame}
 
 \section{Parte 4: decomposição pitagórica}
@@ -195,6 +250,16 @@ previsão $\beta^2 = 0{,}25$ \checkmark
 \end{block}
 perda de um fluxo só: $U$ muda por um fator mediano de 7,7
 \end{columns}
+\end{frame}
+
+\begin{frame}{Janelas dos dois fluxos (30 s)}
+\centering
+\includegraphics[width=\textwidth]{ap-p4-janelas}
+\end{frame}
+
+\begin{frame}{A previsão $\beta^2$ em uma figura}
+\centering
+\includegraphics[width=\textwidth]{ap-p4-razoes}
 \end{frame}
 
 \section{Trechos do código}
@@ -240,7 +305,8 @@ def detect_backoffs(t, cwnd, ssthresh=None, drop_frac=0.2, timeout_cwnd=2):
 \item Bufferbloat: buffer 5 vezes maior $\Rightarrow$ RTT 4,5 vezes maior, vazão igual
 \item $D_{IS} = U + I$ nos dados com erro de $10^{-15}$
 \item razão por ciclo $0{,}262 \pm 0{,}035$ contra $\beta^2 = 0{,}25$
-\item Parte 2 reproduzida em dois ambientes, com diferença menor que 2\%
+\item Parte 2 reproduzida em dois ambientes: com a mesma análise, diferenças abaixo de 2\%
+\item Parte 3 conferida por duas implementações independentes
 \end{itemize}
 \vfill
 \textbf{Para a entrega final}
