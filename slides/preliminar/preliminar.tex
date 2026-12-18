@@ -17,7 +17,7 @@
 \title{Bufferbloat e a geometria da informação do AIMD}
 \subtitle{Trabalho Final de Redes de Computadores --- IC/UFRJ 2026/2}
 \author{Bárbara \and Carlos Vítor Lopes Azeredo}
-\date{Apresentação preliminar --- dezembro de 2026}
+\date{Dezembro de 2026}
 
 \begin{document}
 \maketitle
@@ -28,8 +28,9 @@
 \item Parte 2: bufferbloat e o dente de serra do Reno
 \item Parte 3: injustiça e ineficiência
 \item Parte 4: decomposição pitagórica medida
+\item Parte 5: lei de escala janela $\times$ perda
 \item Trechos do código
-\item Estado atual e próximos passos
+\item Conclusões e próximos passos (bônus)
 \end{enumerate}
 \vfill
 \small Código, dados e instruções: \texttt{github.com/lcarlosazeredo/trabalho-final-redes-2026-2}
@@ -57,7 +58,7 @@
 \end{itemize}
 \end{columns}
 \vfill
-\small Os resultados apresentados aqui vêm do ambiente A; o ambiente B já tem a Parte 2.
+\small Partes 2 a 5 medidas no ambiente A; a Parte 2 também no ambiente B, para comparação.
 \end{frame}
 
 \section{Parte 2: bufferbloat}
@@ -118,7 +119,7 @@ duração do dente (s)     & $1{,}68$ (prev. 1,58) & $28{,}8$ (prev. 28,2) \\
 \includegraphics[width=\textwidth]{ap-p2-serra}
 \end{frame}
 
-\begin{frame}{Comparação preliminar entre os ambientes (Parte 2)}
+\begin{frame}{Primeira comparação entre os ambientes (Parte 2)}
 \centering\small
 \begin{tabular}{lcccc}
 \toprule
@@ -135,7 +136,7 @@ repetições      & 3 & 2 & 3 & 2 \\
 \begin{itemize}\small
 \item no ambiente B, só as repetições após a correção do relógio entram em $q = 100$
 \item diferença menor que 2\% no RTT médio e menor que 1\% na vazão
-\item na entrega final: Partes 4 e 5 também no ambiente B e a comparação completa
+\item cada ambiente usou o seu script; nos próximos slides, a mesma análise nos dois
 \end{itemize}
 \end{frame}
 
@@ -262,6 +263,34 @@ perda de um fluxo só: $U$ muda por um fator mediano de 7,7
 \includegraphics[width=\textwidth]{ap-p4-razoes}
 \end{frame}
 
+\section{Parte 5: lei de escala}
+
+\begin{frame}{Janela $\times$ perda: montagem}
+\begin{itemize}
+\item 1 fluxo Reno, RTT \SI{100}{ms}, gargalo \SI{50}{Mb/s}, buffer 2000 (fila sempre vazia)
+\item perda aleatória \texttt{netem loss} no gargalo
+\item $p \in \{2\times10^{-4}, 10^{-3}, 5\times10^{-3}, 2\times10^{-2}\}$, \SI{200}{s}, 3 repetições
+\item $\bar w$ = média da cwnd, descartando os \SI{20}{s} iniciais (slow start)
+\item teoria: $\bar w \propto p^{-1/\alpha}$, com $\alpha = 2$ no Reno (lei de Mathis, $\bar w \approx 1{,}22/\sqrt p$)
+\end{itemize}
+\end{frame}
+
+\begin{frame}{$\bar w \propto p^{-1/\alpha}$}
+\centering
+\includegraphics[width=0.95\textwidth]{ap-p5-escala}\\
+\small inclinação $-0{,}504$ (IC 95\%: $-0{,}529$ a $-0{,}479$), $R^2 = 0{,}995$ $\Rightarrow$
+$\hat\alpha = \mathbf{1{,}98}$ (1,89--2,09) contra $\alpha = 2$
+\end{frame}
+
+\begin{frame}{Duração $\times$ precisão}
+\begin{itemize}
+\item eventos de perda por rodada: 34, 70, 136, 229 (do menor ao maior $p$)
+\item erro de $\bar w$ $\sim 1/\sqrt{N_{\text{ciclos}}}$: CV de 12\% no menor $p$, 1\% no maior
+\item o ponto de menor $p$ domina a incerteza da inclinação e é o mais caro (ciclo de \textasciitilde 4 s)
+\item com o $p$ efetivo (reduções por pacote) no eixo: inclinação $-0{,}524$
+\end{itemize}
+\end{frame}
+
 \section{Trechos do código}
 
 \begin{frame}[fragile]{Leitura da cwnd pelo kernel (\texttt{cwnd\_monitor.py})}
@@ -298,21 +327,27 @@ def detect_backoffs(t, cwnd, ssthresh=None, drop_frac=0.2, timeout_cwnd=2):
 \small Eventos: reduções a até $\Delta = 2$ srtt viram um só evento; 7 testes com \texttt{pytest}.
 \end{frame}
 
-\section{Próximos passos}
+\section{Conclusões}
 
-\begin{frame}{Estado atual e próximos passos}
+\begin{frame}{Conclusões}
 \begin{itemize}
 \item Bufferbloat: buffer 5 vezes maior $\Rightarrow$ RTT 4,5 vezes maior, vazão igual
 \item $D_{IS} = U + I$ nos dados com erro de $10^{-15}$
+\item perda sincronizada não muda $U$; perda de um fluxo só muda $U$ por um fator mediano de 7,7
 \item razão por ciclo $0{,}262 \pm 0{,}035$ contra $\beta^2 = 0{,}25$
+\item Reno: $\hat\alpha = 1{,}98$ (1,89--2,09) contra 2
 \item Parte 2 reproduzida em dois ambientes: com a mesma análise, diferenças abaixo de 2\%
 \item Parte 3 conferida por duas implementações independentes
 \end{itemize}
-\vfill
-\textbf{Para a entrega final}
-\begin{itemize}\small
-\item Partes 4 e 5 no ambiente B e comparação completa entre os ambientes
-\item Parte 5 (lei de escala janela $\times$ perda) e os bônus
+\end{frame}
+
+\begin{frame}{Próximos passos: bônus}
+\begin{itemize}
+\item CUBIC com 2 fluxos: a contração por ciclo depende de $W_{\max}$, não só de $\beta$
+\item 3 fluxos e buffer menor que o BDP: o que acontece com a sincronização e com $\beta^2$
+\item expoente da lei de escala no CUBIC (RFC 9438 prevê $p^{-3/4}$ na região cúbica)
+\item estimador de sincronização $\hat s$ em função da janela $\Delta$ de agrupamento
+\item repetir os bônus também no ambiente B
 \end{itemize}
 \end{frame}
 
