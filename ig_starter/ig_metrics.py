@@ -127,6 +127,53 @@ def detect_backoffs(t, cwnd, ssthresh=None, drop_frac: float = 0.2,
     Devolve (t_reducoes, t_timeouts), dois arrays de instantes em segundos.
     """
     # TODO (Parte 4, pergunta 4.3)
+
+    #Conversão dos daos
+    t = np.asarray(t, float)
+    w = np.asarray(cwnd, float)
+
+    if ssthresh is None:
+        s = np.full(w.shape, np.nan)
+    else:
+        s = np.asarray(ssthresh, float)
+
+    #Inicialização
+    reducoes = []
+    timeouts = []
+
+    i = 1
+
+    #Detecção do início de uma possível redução
+    while i < len(w):
+
+        mudou = np.isfinite(s[i]) and s[i] != s[i-1]
+
+        if not mudou and w[i] >= w[i-1]:
+            i += 1
+            continue
+        #Identificação da queda acumulada
+        j = i
+
+        while j + 1 < len(w) and w[j+1] <= w[j]:
+
+            j += 1
+
+            if np.isfinite(s[j]) and s[j] != s[j-1]:
+                mudou = True  
+        #Classificação dos eventos
+        if w[j] <= timeout_cwnd and w[i-1] > timeout_cwnd:
+
+            timeouts.append(t[i])
+
+        elif w[j] < w[i-1] and (
+            mudou or w[j] < (1 - drop_frac) * w[i-1]
+        ):
+
+            reducoes.append(t[i])
+
+        i = j + 1
+    return np.array(reducoes), np.array(timeouts)
+        
     raise NotImplementedError
 
 

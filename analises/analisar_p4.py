@@ -549,3 +549,231 @@ plt.close(fig)
 
 print(f"Gráfico salvo em {arquivo}")
 
+# Questão 4.3 - Detecção das reduções de janela
+
+print()
+print("Questão 4.3 - Detecção de backoffs")
+
+backoffs = {}
+
+for nome, dados in fluxos.items():
+
+    reducoes, timeouts = ig.detect_backoffs(
+        dados["t_s"],
+        dados["cwnd_pkts"],
+        dados["ssthresh_pkts"]
+    )
+
+    backoffs[nome] = reducoes
+
+    print()
+    print(nome)
+
+    print(f"Reduções detectadas: {len(reducoes)}")
+    print(f"Timeouts detectados: {len(timeouts)}")
+
+    print("Primeiras reduções:")
+
+    print(reducoes[:10])
+
+
+# Agrupamento dos eventos de congestionamento
+
+delta = 0.25
+
+reducoes_ordenadas = []
+
+for nome, reducoes in backoffs.items():
+
+    for instante in reducoes:
+
+        if t[0] < instante < t[-1]:
+
+            reducoes_ordenadas.append(
+                (instante, nome)
+            )
+
+reducoes_ordenadas.sort()
+
+#Agrupando os eventos próximos
+eventos = []
+
+for instante, nome in reducoes_ordenadas:
+
+    if not eventos or instante - eventos[-1][0][0] > delta:
+
+        eventos.append(
+            [(instante, nome)]
+        )
+
+    else:
+
+        eventos[-1].append(
+            (instante, nome)
+        )
+
+#Contabilizando os eventos
+sincronizados = 0
+individuais = 0
+
+for evento in eventos:
+
+    envolvidos = {
+        nome for instante, nome in evento
+    }
+
+    if len(envolvidos) == n:
+
+        sincronizados += 1
+
+    else:
+
+        individuais += 1
+
+#Saídas
+print()
+print("Agrupamento dos eventos")
+
+print(f"Total de eventos: {len(eventos)}")
+
+print(f"Eventos sincronizados: {sincronizados}")
+
+print(f"Eventos individuais: {individuais}")
+
+print(
+    f"Percentual sincronizado: "
+    f"{100 * sincronizados / len(eventos):.2f}%"
+)
+
+
+#Identificando o final da redução
+def fim_reducao(dados, instante):
+
+    tempos = dados["t_s"].to_numpy()
+
+    janelas = dados["cwnd_pkts"].to_numpy()
+
+    i = np.searchsorted(tempos, instante)
+
+    j = i
+
+    while (
+        j + 1 < len(janelas)
+        and janelas[j + 1] <= janelas[j]
+    ):
+
+        j += 1
+
+    minimo = i + np.argmin(janelas[i:j + 1])
+
+    return tempos[minimo]
+
+#Construindo a tabela dos eventos
+resultados = []
+
+for numero, evento in enumerate(eventos, start=1):
+
+    inicio_evento = evento[0][0]
+
+    fim_evento = max(
+        fim_reducao(fluxos[nome], instante)
+        for instante, nome in evento
+    )
+
+    envolvidos = {
+        nome for instante, nome in evento
+    }
+
+    i = np.searchsorted(t, inicio_evento) - 1
+
+    j = np.searchsorted(t, fim_evento)
+
+    if i < 0 or j >= len(t):
+        continue
+
+    resultados.append({
+
+        "evento": numero,
+
+        "t_antes": t[i],
+        "t_depois": t[j],
+
+        "fluxos": len(envolvidos),
+
+        "x1_antes": X[i, 0],
+        "x2_antes": X[i, 1],
+
+        "x1_depois": X[j, 0],
+        "x2_depois": X[j, 1],
+
+        "U_antes": U[i],
+        "U_depois": U[j],
+
+        "delta_U": U[j] - U[i],
+
+        "soma_antes": X[i, 0] + X[i, 1]
+
+    })
+
+#Resultados
+tabela = pd.DataFrame(resultados)
+
+print()
+print("Eventos de congestionamento")
+print()
+
+print(tabela.round(6).to_string(index=False))
+
+#Salvando a tabela
+pasta = Path("resultados/p4/lcarlos")
+
+pasta.mkdir(parents=True, exist_ok=True)
+
+# Comparação entre capacidade teórica e experimental
+
+c_medido = tabela["soma_antes"].mean()
+
+erro_relativo = 100 * abs(c_medido - c) / c
+
+print()
+print("Verificação da capacidade")
+
+print(f"Capacidade teórica: {c:.4f} pacotes")
+
+print(f"Capacidade experimental: {c_medido:.4f} pacotes")
+
+print(f"Erro relativo: {erro_relativo:.2f}%")
+
+# Classificação da variação da injustiça
+
+tolerancia = 1e-10
+
+tabela["variacao"] = np.select(
+
+    [
+        tabela["delta_U"] > tolerancia,
+        tabela["delta_U"] < -tolerancia
+    ],
+
+    [
+        "Aumentou",
+        "Diminuiu"
+    ],
+
+    default="Constante"
+)
+
+print()
+print("Variação da injustiça")
+
+print(
+    pd.crosstab(
+        tabela["fluxos"],
+        tabela["variacao"]
+    )
+)
+
+tabela.to_csv(
+    pasta / "eventos-rep4.csv",
+    index=False
+)
