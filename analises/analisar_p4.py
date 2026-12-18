@@ -401,3 +401,151 @@ fig.savefig(arquivo, dpi=200)
 plt.close(fig)
 
 print(f"Gráfico salvo em {arquivo}")
+
+
+# Questão 4.2 - Decomposição pitagórica
+duracao_total = (
+    meta["args"]["duration"]
+    + (n - 1) * meta["args"]["stagger"]
+)
+
+intervalo = t < duracao_total
+
+t = t[intervalo]
+X = X[intervalo]
+
+#Utilizando função disponibilizada
+metricas = ig.decompose_series(X, mu, c)
+
+U = metricas["U"]
+I = metricas["I"]
+D = metricas["D"]
+
+#Verificando a identidade
+erro = np.abs(D - (U + I))
+
+print()
+print("Questão 4.2 - Decomposição pitagórica")
+print()
+
+print(f"Amostras: {len(t)}")
+
+print(f"U médio = {np.mean(U):.8f}")
+print(f"I médio = {np.mean(I):.8f}")
+print(f"D_IS médio = {np.mean(D):.8f}")
+
+print()
+print(f"Erro máximo = {np.max(erro):.6e}")
+print(f"Erro médio = {np.mean(erro):.6e}")
+
+#Verificando a igualdade
+identidade = np.allclose(
+    D,
+    U + I,
+    atol=1e-12,
+    rtol=1e-12
+)
+
+print(f"Identidade verificada: {identidade}")
+
+#Obs. sobre U = 0
+janelas_iguais = X[:, 0] == X[:, 1]
+
+quantidade = np.sum(janelas_iguais)
+
+percentual = 100 * quantidade / len(X)
+
+tempo_igualdade = quantidade * 0.01
+
+print()
+print("Análise da justiça")
+
+print(f"Amostras com U = 0: {quantidade}")
+print(f"Percentual: {percentual:.2f}%")
+print(f"Tempo acumulado: {tempo_igualdade:.2f} s")
+
+# Gráfico da decomposição pitagórica
+
+fig, (ax, faixa) = plt.subplots(
+    2, 1,
+    figsize=(14, 7),
+    sharex=True,
+    gridspec_kw={"height_ratios": [12, 1]},
+    layout="constrained"
+)
+
+#Divergência de Itakura-Saito
+ax.plot(
+    t,
+    np.where(D > 0, D, np.nan),
+    color="green",
+    linewidth=1.2,
+    label=r"$D_{IS}(x(t)\parallel x^\star)$"
+)
+
+#Ineficiência
+ax.plot(
+    t,
+    np.where(I > 0, I, np.nan),
+    color="tab:orange",
+    linestyle="--",
+    linewidth=1.2,
+    label=r"Ineficiência $I(t)$"
+)
+
+#Injustiça
+ax.plot(
+    t,
+    np.where((U > 0) & ~janelas_iguais, U, np.nan),
+    color="tab:blue",
+    linewidth=1.2,
+    label=r"Injustiça $U(t)$"
+)
+#Config. escala log
+ax.set_yscale("log")
+
+ax.set_ylabel("Valor das métricas (escala logarítmica)")
+
+ax.set_title(
+    "Decomposição pitagórica do AIMD\n"
+    "TCP Reno, n = 2, C = 10 Mb/s, B = 100 pacotes"
+)
+
+ax.grid(True, alpha=0.3)
+
+ax.legend(loc="upper right")
+
+#instantes de justiça perfeita
+# Instantes em que U = 0
+
+faixa.vlines(
+    t[janelas_iguais],
+    0,
+    1,
+    color="tab:blue",
+    linewidth=0.5
+)
+
+faixa.set_ylim(0, 1)
+
+faixa.set_yticks([0.5])
+
+faixa.set_yticklabels([r"$U = 0$"])
+
+faixa.set_xlabel("Tempo (s)")
+
+faixa.set_xlim(15, 165)
+
+faixa.set_xticks(np.arange(15, 166, 15))
+
+#Salvando gráfico
+arquivo = Path(
+    "graficos/p4/p4-decomp-reno-n2-B100.png"
+)
+
+fig.savefig(arquivo, dpi=200)
+
+plt.close(fig)
+
+print(f"Gráfico salvo em {arquivo}")
+
