@@ -125,28 +125,29 @@ def razoes_p4(cfg: str = "reno-n2-B100") -> None:
 
 
 def comparacao() -> None:
+    """Diferenca relativa WSL2 - UML de cada metrica (as escalas de q = 20 e q = 100 nao cabem juntas)."""
     caminho = "resultados/comparacao_p2.csv"
     if not os.path.exists(caminho):
         return
-    r = pd.read_csv(caminho)
-    met = [("rtt_media_ms", "RTT médio (ms)", "{:.0f}"), ("periodo_ciclo_s", "duração do dente (s)", "{:.2f}"),
-           ("vale_sobre_pico", "vale / pico (β)", "{:.3f}")]
-    fig, eixos = plt.subplots(1, 3, figsize=TAM)
+    r = pd.read_csv(caminho).set_index(["ambiente", "q"])
+    met = [("rtt_media_ms", "RTT médio"), ("fila_media_pkts", "fila média"), ("vazao_mbps", "vazão"),
+           ("pico_pkts", "pico da cwnd"), ("vale_sobre_pico", "β medido"), ("periodo_ciclo_s", "duração do dente")]
+    fig, a = plt.subplots(figsize=TAM)
     larg = 0.38
-    for a, (col, titulo, fmt) in zip(eixos, met):
-        for k, (amb, cor) in enumerate((("UML", AZUL), ("WSL2", LARANJA))):
-            g = r[r.ambiente == amb].sort_values("q")
-            x = np.arange(len(g)) + (k - 0.5) * larg
-            a.bar(x, g[col], width=larg, color=cor, label=amb)
-            for xi, v in zip(x, g[col]):
-                a.text(xi, v, fmt.format(v).replace(".", ","), ha="center", va="bottom", fontsize=11)
-        a.set_xticks(range(2), ["q = 20", "q = 100"])
-        a.set_title(titulo, fontsize=15)
-        if col == "periodo_ciclo_s" or col == "rtt_media_ms":
-            a.set_yscale("log")
-    eixos[2].set_ylim(0, 0.65)
-    eixos[0].legend(frameon=False, loc="upper left")
-    fig.suptitle("Parte 2 nos dois ambientes, mesma análise")
+    y = np.arange(len(met))
+    for k, (q, cor) in enumerate(((20, AZUL), (100, LARANJA))):
+        d = [100 * (r.loc[("WSL2", q), c] / r.loc[("UML", q), c] - 1) for c, _ in met]
+        a.barh(y + (k - 0.5) * larg, d, height=larg, color=cor, label=f"q = {q}")
+        for yi, v in zip(y + (k - 0.5) * larg, d):
+            a.text(v + (0.08 if v >= 0 else -0.08), yi, f"{v:+.1f}%".replace(".", ","),
+                   va="center", ha="left" if v >= 0 else "right", fontsize=13)
+    a.axvline(0, color="black", lw=1)
+    a.set_yticks(y, [n for _, n in met])
+    a.invert_yaxis()
+    a.set_xlim(-3, 3)
+    a.set_xlabel("diferença WSL2 em relação ao UML (%)")
+    a.legend(frameon=False, loc="lower right")
+    a.set_title("Parte 2 nos dois ambientes, mesma análise: diferenças abaixo de 2%")
     salva(fig, "ap-comparacao-p2.png")
 
 
