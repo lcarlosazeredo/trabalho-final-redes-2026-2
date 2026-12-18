@@ -14,4 +14,10 @@ $PY parte3.py > /dev/null
 [ -d dados/p4 ] && $PY analise_sync.py
 $PY simula_aimd.py --skip-interpolation > resultados/b6_simula_aimd.txt
 [ -d dados/p5 ] && $PY analise_p5.py
+# comparacao com o WSL2 (dados da branch parte2/lcarlos, na raiz do repositorio)
+WSL2=${WSL2:-../dados/p2/lcarlos}
+[ -d "$WSL2" ] && $PY compara_ambientes.py --wsl2 "$WSL2"
+# graficos simplificados dos slides preliminares
+$PY figuras_apresentacao.py --wsl2 "$WSL2"
+mkdir -p ../slides/figuras && cp figuras/ap-*.png ../slides/figuras/
 echo "figuras em figuras/, tabelas em resultados/"

@@ -27,6 +27,8 @@ sudo modprobe tcp_scalable           # para a Parte 5
 | `analise_p2.py`, `analise_p4.py`, `analise_p5.py` | **(grupo)** tabelas e figuras de cada parte, com IC 95% |
 | `parte3.py`, `analise_sync.py` | **(grupo)** contas da Parte 3 e B3; estimador de sincronização (B8, B13) |
 | `estatistica.py`, `test_ig_metrics.py` | **(grupo)** IC de 95% (t de Student); testes das métricas (B4) |
+| `compara_ambientes.py` | **(grupo)** aplica a análise da Parte 2 aos dados do UML e do WSL2 (`--wsl2 ../dados/p2/lcarlos`) e grava `resultados/comparacao_p2*.csv` |
+| `figuras_apresentacao.py` | **(grupo)** gráficos simplificados para os slides (`figuras/ap-*.png`, copiados para `slides/figuras/`) |
 | `plot_all.sh` | **(grupo)** regenera `figuras/` e `resultados/` a partir de `dados/`, sem Mininet |
 
 ## Uso
