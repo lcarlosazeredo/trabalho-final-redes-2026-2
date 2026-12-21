@@ -1,6 +1,6 @@
 # Parte 4 — Medindo a decomposição pitagórica
 
-[Repositório do grupo](https://github.com/lcarlosazeredo/trabalho-final-redes-2026-2/tree/parte4/lcarlos) · Coletas de lcarlos no WSL2 · Resultados preliminares
+[Repositório do grupo](https://github.com/lcarlosazeredo/trabalho-final-redes-2026-2/tree/parte4/lcarlos) · Coletas de lcarlos no WSL2
 
 **Em cinco repetições, identificamos 77 ciclos que atenderam aos critérios da análise.** A média das razões por repetição foi 0,2805, com intervalo de confiança de 95% de 0,2457 a 0,3152. A previsão do modelo para o Reno, $\beta^2 = 0{,}25$, está contida nesse intervalo.
 
@@ -17,9 +17,124 @@ Usamos a topologia haltere do professor, com dois emissores, um receptor e um ga
 | Ambiente | Ubuntu 24.04.3 LTS no WSL2, Mininet 2.3.0, iperf3 3.16 |
 | Código usado na coleta | Commit cf096c3 |
 
-Preservamos as [seis rodadas](../dados/p4/lcarlos/reno-n2-B100/). A rep1 foi mantida como piloto e excluída da inferência porque não conseguimos verificar a utilização da CPU durante o tráfego. Nas demais, o maior uso registrado em um núcleo foi de 62,63%. A resolução de um segundo do mpstat limita a detecção de picos mais breves.
+Preservamos as [seis rodadas](../dados/p4/lcarlos/reno-n2-B100/)
+realizadas durante o experimento.
 
-Calculamos a vazão útil agregada pela variação dos bytes reconhecidos nos dois fluxos entre 16 e 165 s, evitando incluir os 15 segundos de uso exclusivo do enlace pelo primeiro fluxo. A vazão variou de 9,1611 a 9,5056 Mb/s. Escolhemos a rep4 para ilustrar as questões 4.1 a 4.3 por apresentar períodos de grande proximidade entre as janelas. A questão 4.4 inclui as cinco repetições monitoradas.
+A rep1 foi mantida como piloto e excluída da análise estatística
+devido à ausência de registros que permitissem verificar a
+utilização da CPU durante o tráfego experimental.
+
+Escolhemos a rep4 para ilustrar as questões 4.1 a 4.3 por
+apresentar períodos de grande proximidade entre as janelas
+de congestionamento e boa regularidade temporal das amostras.
+
+A questão 4.4 considera as cinco repetições monitoradas,
+correspondentes às rodadas rep2 a rep6.
+
+### Verificação de sanidade experimental
+
+Conforme a Seção 11 do enunciado, verificamos a utilização da CPU
+e a vazão agregada do enlace em cada repetição considerada na análise.
+
+O monitoramento foi realizado com `mpstat -P ALL 1`, registrando
+a utilização global e individual dos quatro processadores lógicos
+disponíveis no WSL2.
+
+Utilizamos o instante de início registrado no campo `inicio_epoch`
+do arquivo `metadata.json` para identificar o intervalo efetivo
+de cada experimento. Consideramos os intervalos completos de
+monitoramento contidos nos 165 segundos de tráfego, obtendo
+164 amostras por processador lógico em cada repetição.
+
+A utilização da CPU foi calculada por
+
+$$
+\text{Uso da CPU} = 100 - \%idle.
+$$
+
+A vazão útil de cada fluxo foi obtida pela variação dos bytes
+reconhecidos, registrados na coluna `bytes_acked`.
+
+$$
+x_i = \frac{8\left(B_i(t_f)-B_i(t_0)\right)}
+{t_f-t_0}.
+$$
+
+Considerando as taxas em bits por segundo, a utilização útil
+do enlace é dada por
+
+$$
+\eta = \frac{x_1+x_2}{C}\times100.
+$$
+
+Adotamos o intervalo de 16 a 165 segundos para o cálculo das
+vazões, garantindo a presença dos dois fluxos durante o período
+analisado.
+
+| Repetição | CPU média | CPU máxima global | Máxima individual | Vazão agregada (Mb/s) | Utilização útil |
+|---|---:|---:|---:|---:|---:|
+| rep2 | 41,71% | 54,63% | 62,20% | 9,4424 | 94,42% |
+| rep3 | 44,00% | 57,10% | 61,45% | 9,1611 | 91,61% |
+| rep4 | 39,31% | 52,91% | 56,70% | 9,5056 | 95,06% |
+| rep5 | 43,07% | 57,25% | 58,16% | 9,4113 | 94,11% |
+| rep6 | 42,86% | 55,08% | 62,63% | 9,3715 | 93,71% |
+| **Média** | **42,19%** | **55,39%** | **60,23%** | **9,3784** | **93,78%** |
+
+A maior utilização individual registrada durante os experimentos
+foi de 62,63%. Não observamos evidências de saturação da CPU
+nas amostras analisadas. A resolução temporal de um segundo do
+monitoramento limita a identificação de picos mais breves.
+
+Na rep2, identificamos uma utilização global de 95,02% às
+09:26:16. O tráfego experimental iniciou às 09:26:47, portanto
+essa amostra foi excluída da análise por anteceder o experimento.
+
+A vazão útil agregada média correspondeu a 93,78% da capacidade
+configurada do gargalo. Cabeçalhos e retransmissões também
+consomem capacidade do enlace e não são contabilizados como
+novos dados úteis reconhecidos.
+
+Os resultados individuais estão disponíveis na
+[tabela consolidada das repetições](../resultados/p4/lcarlos/resumo_p4.csv).
+
+### Continuidade temporal das medições
+
+A amostragem nominal das janelas de congestionamento e da
+ocupação da fila foi configurada em 10 ms.
+
+Calculamos os intervalos entre amostras consecutivas para
+identificar eventuais irregularidades temporais.
+
+$$
+\Delta t_i = t_{i+1}-t_i.
+$$
+
+Adotamos como critério de diagnóstico a identificação de
+intervalos superiores a 100 ms, correspondentes a dez vezes
+o período nominal de amostragem.
+
+| Repetição | Maior intervalo fluxo 1 (ms) | Maior intervalo fluxo 2 (ms) | Maior intervalo fila (ms) | Intervalos acima de 100 ms |
+|---|---:|---:|---:|---:|
+| rep2 | 165,2 | 72,4 | 101,2 | 4 |
+| rep3 | 61,1 | 58,9 | 91,4 | 0 |
+| rep4 | 44,5 | 50,5 | 60,7 | 0 |
+| rep5 | 54,8 | 42,2 | 73,8 | 0 |
+| rep6 | 48,0 | 47,5 | 71,3 | 0 |
+
+Apenas a rep2 apresentou intervalos superiores a 100 ms,
+sendo três no primeiro fluxo e um no monitoramento da fila.
+
+Mantivemos essa repetição na análise e verificamos
+individualmente a ocorrência de lacunas nas séries de janelas
+durante os ciclos considerados na questão 4.4.
+
+O critério de continuidade temporal não resultou em
+exclusões adicionais de ciclos após a aplicação dos
+critérios anteriores.
+
+As irregularidades periódicas de aproximadamente 600 ms
+observadas nas primeiras rodadas da Parte 2 não foram
+identificadas nessas cinco repetições.
 
 ## 4.1 — Evolução das janelas e eventos de perda
 
@@ -28,6 +143,28 @@ Calculamos a vazão útil agregada pela variação dos bytes reconhecidos nos do
 O primeiro fluxo passou pelo crescimento inicial do *slow start* e apresentou o padrão de dente de serra do Reno. Na primeira amostra comum, em 15,59 s, as janelas eram de 121 e 10 pacotes. À medida que o segundo fluxo cresceu, as janelas se aproximaram. Entre cerca de 67 e 100 s, as curvas aparecem frequentemente sobrepostas.
 
 As marcas vermelhas indicam aumentos do contador de descartes da fila. O contador acumulou **326 pacotes descartados em 139 amostras com novos descartes**. Um episódio de congestionamento pode envolver vários pacotes. Além disso, o emissor leva algum tempo para reagir à perda. Por isso, contamos as reduções de janela separadamente na questão 4.3.
+
+### Evolução das janelas durante a competição
+
+![Janelas de congestionamento durante a competição](../graficos/p4/p4-cwnd-reno-n2-B100-ampliado.png)
+
+O início escalonado dos fluxos permitiu observar a evolução
+do sistema a partir de uma alocação inicialmente desigual.
+
+Durante os primeiros 15 segundos, apenas o primeiro fluxo
+utilizou o enlace. Com a entrada do segundo fluxo, observamos
+uma aproximação progressiva entre as janelas de congestionamento.
+
+O crescimento aditivo das janelas e as reduções multiplicativas
+associadas aos eventos de congestionamento produziram o padrão
+característico de dente de serra do TCP Reno.
+
+Em determinados intervalos, as janelas permaneceram próximas
+ou coincidentes. Em outros, a ocorrência de reduções individuais
+provocou novos afastamentos da alocação justa.
+
+Essas observações motivam a análise quantitativa da injustiça
+e da ineficiência realizada nas questões seguintes.
 
 ### Análise complementar — Diagrama de Chiu–Jain
 
@@ -71,6 +208,42 @@ Calculamos também a divergência diretamente pelas razões entre as janelas e a
 
 A identidade $D_{IS}(x\Vert x^\star)=U+I$ foi verificada ponto a ponto dentro da precisão numérica. A faixa inferior marca os valores de $U=0$, que não aparecem em escala logarítmica. Foram 2.505 amostras com janelas iguais, ou 16,77% do período analisado, equivalentes a 25,05 s acumulados. Nesses instantes, toda a divergência corresponde à ineficiência. Assim, os dois fluxos podem ter janelas iguais mesmo quando a soma está abaixo de $c$.
 
+### Interpretação dos resultados
+
+A decomposição pitagórica permite distinguir duas componentes
+da divergência em relação à alocação ótima.
+
+A injustiça $U$ quantifica o afastamento da direção justa,
+enquanto a ineficiência $I$ quantifica o afastamento da
+utilização projetada em relação ao valor ótimo.
+
+Na rep4, obtivemos
+
+$$
+\overline{D}_{IS}
+=
+\overline{U}+\overline{I}
+=
+0{,}03572685+0{,}08343081
+=
+0{,}11915766.
+$$
+
+A componente de ineficiência apresentou maior contribuição
+média para a divergência observada nessa repetição.
+
+Mesmo nos instantes em que as duas janelas coincidem, a soma
+das janelas pode permanecer inferior à capacidade de referência.
+Nessas condições, temos $U=0$ e $I>0$.
+
+Também é possível observar alocações próximas da capacidade
+de referência com distribuição desigual entre os fluxos,
+resultando em valores reduzidos de $I$ e positivos de $U$.
+
+A verificação numérica da identidade apresentou erro absoluto
+máximo de $2{,}22\times10^{-15}$, compatível com a precisão
+numérica dos cálculos em ponto flutuante.
+
 ## 4.3 — A redução multiplicativa preserva a injustiça?
 
 Implementamos **detect_backoffs** em [ig_metrics.py](../ig_starter/ig_metrics.py). Como a recuperação no Linux pode ocorrer ao longo de várias amostras, agrupamos quedas e patamares até a janela voltar a crescer. Exigimos queda líquida e mudança de ssthresh ou, se o limiar permanecesse igual, queda acumulada superior a 20%. As reduções para um ou dois pacotes foram tratadas como timeouts. Nenhum foi detectado nas cinco rodadas monitoradas.
@@ -92,6 +265,43 @@ Consideramos constante uma variação absoluta de até $10^{-10}$. Os dois fluxo
 
 O evento 21 explica o salto da curva de injustiça próximo de 100 s. Em todos os sete eventos individuais da rep4, a injustiça aumentou. Essa observação se refere à rodada analisada.
 
+### Comparação entre as repetições
+
+Aplicamos o mesmo procedimento de detecção e agrupamento
+dos eventos de congestionamento às cinco repetições monitoradas.
+
+Consideramos sincronizados os eventos nos quais foram detectadas
+reduções das janelas dos dois fluxos dentro da tolerância temporal
+de 250 ms, contada a partir da primeira reação do grupo.
+
+| Repetição | Sinais | Eventos | Sincronizados | Individuais | Percentual sincronizado |
+|---|---:|---:|---:|---:|---:|
+| rep2 | 65 | 40 | 25 | 15 | 62,50% |
+| rep3 | 67 | 41 | 26 | 15 | 63,41% |
+| rep4 | 67 | 37 | 30 | 7 | 81,08% |
+| rep5 | 67 | 41 | 25 | 16 | 60,98% |
+| rep6 | 65 | 39 | 26 | 13 | 66,67% |
+| **Total** | **331** | **198** | **132** | **66** | **66,67%** |
+
+Dos 198 eventos identificados, 132 envolveram os dois fluxos
+e 66 envolveram apenas um dos fluxos.
+
+A rep4 apresentou a maior proporção de eventos sincronizados,
+resultado consistente com os períodos de proximidade entre as
+janelas observados nos gráficos dessa repetição.
+
+A ocorrência de reduções sincronizadas favorece a preservação
+da injustiça quando os dois fluxos reduzem suas janelas pelo
+mesmo fator multiplicativo.
+
+Entretanto, diferenças nos fatores efetivos de redução,
+a natureza inteira da janela de congestionamento e a recuperação
+gradual do TCP no Linux podem produzir variações na injustiça
+mesmo em eventos classificados como sincronizados.
+
+Os resultados evidenciam os limites da hipótese de sincronização
+perfeita utilizada no modelo idealizado do AIMD.
+
 ## 4.4 — Razão da injustiça entre ciclos
 
 **Previsão.** Perto da reta justa, a injustiça varia aproximadamente com o quadrado do desvio. Se o desvio encolhe por um fator $\beta=1/2$ a cada ciclo, esperamos $U_{m+1}/U_m\approx0{,}25$.
@@ -102,7 +312,63 @@ Comparamos eventos consecutivos sem saltar os intermediários. Usamos a primeira
 
 Ao inspecionar os dados, identificamos casos em que a janela atingiu o limiar e sofreu nova redução antes de voltar a crescer. Na rep6, o limiar do segundo fluxo passou por 31 e 15 pacotes e o detector juntou as duas quedas. Isso produziu uma razão de 18,09. Na análise exploratória, acrescentamos um filtro para identificar esse padrão nas cinco rodadas. A média das médias antes desse ajuste era 0,53445. A sensibilidade ao tratamento dessas quedas é uma limitação do resultado.
 
-Dos 193 pares de eventos, excluímos, na ordem de aplicação dos critérios, 5 iniciais, 64 sem uma redução de cada fluxo no início, 2 com queda adicional e 45 próximos do piso de ruído. O teste de lacunas de amostragem acima de 100 ms não excluiu pares adicionais.
+### Seleção dos ciclos
+
+Os 198 eventos de congestionamento identificados nas cinco
+repetições forneceram 193 pares de eventos consecutivos.
+
+Aplicamos os critérios de seleção na ordem apresentada a seguir,
+registrando o primeiro motivo de exclusão aplicável a cada ciclo.
+
+| Classificação | Quantidade |
+|---|---:|
+| Ciclos iniciais | 5 |
+| Ausência de redução conjunta inicial | 64 |
+| Lacunas temporais | 0 |
+| Reduções adicionais | 2 |
+| Piso de ruído | 45 |
+| Ciclos limpos | 77 |
+| **Total** | **193** |
+
+Os 77 ciclos considerados limpos correspondem a aproximadamente
+39,90% dos ciclos candidatos.
+
+O critério de redução conjunta exige exatamente uma redução
+de cada fluxo no evento inicial do ciclo.
+
+Para avaliar o efeito da natureza inteira da janela de
+congestionamento, utilizamos o piso de ruído indicado no
+enunciado.
+
+$$
+U_{\text{piso}}
+=
+\frac{1}{(2\overline{w})^2}
+=
+\frac{1}{(x_1+x_2)^2}.
+$$
+
+Adotamos uma margem de segurança de dez vezes esse valor,
+aplicada separadamente às duas extremidades de cada ciclo.
+
+Durante a investigação, identificamos dois ciclos contendo
+indícios de reduções adicionais.
+
+| Repetição | Ciclo | $U_m$ | $U_{m+1}$ | Razão aproximada |
+|---|---:|---:|---:|---:|
+| rep3 | 5 | 0,00049395 | 0,02186357 | 44,26 |
+| rep6 | 21 | 0,00097704 | 0,01767254 | 18,09 |
+
+A exclusão desses ciclos foi motivada pelo comportamento
+observado nas séries de `cwnd` e `ssthresh`. O critério foi
+desenvolvido durante a análise exploratória e posteriormente
+aplicado de maneira uniforme às cinco repetições.
+
+Todos os ciclos candidatos, inclusive os excluídos, foram
+preservados na [tabela de ciclos](../resultados/p4/lcarlos/ciclos_p4.csv),
+permitindo a verificação independente dos critérios empregados.
+
+### Resultados por repetição
 
 | Repetição | Ciclos aceitos | Média de $U_{m+1}/U_m$ |
 |---|---:|---:|
@@ -121,8 +387,74 @@ $$
 
 A previsão de 0,25 é compatível com o intervalo. O intervalo descreve a variação entre as cinco médias sob os critérios escolhidos. Ao variar a tolerância de agrupamento para 200 e 300 ms, as estimativas foram 0,28095 e 0,28046. Reduzindo a margem do piso de dez para quatro vezes, a média ficou em 0,27486.
 
-## Reprodução e próximos passos
+### Discussão dos resultados
 
-A partir da raiz do repositório, o comando `python3 -m analises.analisar_p4` gera os gráficos da rep4 e a tabela de eventos. A versão preliminar usa as cinco médias já calculadas para conferir o intervalo. O cálculo completo a partir dos CSVs está no arquivo complementar `ciclos_p4.py`, a integrar em `analises/` e executar com `python3 -m analises.ciclos_p4`.
+A média experimental das razões apresentou uma diferença
+relativa de aproximadamente 12,18% em relação à previsão
+teórica do TCP Reno.
 
-A dupla optou por executar os experimentos separadamente e depois comparar as medições. Esta análise se refere ao WSL2. A comparação conjunta deverá considerar diferenças de ambiente e de coleta antes de atribuir divergências a uma causa específica.
+A previsão de contração da injustiça por um fator próximo
+de $\beta^2$ encontra-se dentro do intervalo de confiança
+obtido experimentalmente.
+
+Os resultados são, portanto, compatíveis com a previsão
+teórica sob os critérios de seleção adotados.
+
+A sensibilidade da estimativa ao tratamento das reduções
+adicionais evidencia a importância da identificação adequada
+dos ciclos de congestionamento.
+
+O número reduzido de repetições, a sincronização parcial
+das perdas, a discretização das janelas e a sensibilidade
+aos critérios de seleção constituem limitações da análise.
+
+## Reprodução dos resultados
+
+A análise foi implementada em Python 3, utilizando NumPy,
+pandas, Matplotlib e SciPy, além das funções disponibilizadas
+em `ig_starter/ig_metrics.py`.
+
+A partir da raiz do repositório, execute
+
+```bash
+python3 -m analises.analisar_p4
+```
+
+O comando reproduz as análises das questões 4.1 a 4.4
+a partir dos dados experimentais armazenados no repositório.
+
+A execução compreende:
+
+- Leitura e alinhamento temporal das janelas.
+- Geração dos gráficos de congestionamento.
+- Geração dos diagramas de Chiu–Jain.
+- Cálculo da decomposição pitagórica.
+- Detecção e agrupamento das reduções de janela.
+- Verificação da continuidade temporal.
+- Verificação da utilização da CPU e da vazão útil.
+- Classificação dos ciclos das cinco repetições.
+- Cálculo das razões de injustiça e do intervalo de confiança.
+- Exportação das tabelas de resultados.
+
+Para executar separadamente a análise das cinco repetições
+da questão 4.4, utilize
+
+```bash
+python3 -m analises.ciclos_p4
+```
+
+Os resultados são armazenados nos seguintes arquivos.
+
+| Arquivo | Conteúdo |
+|---|---|
+| [eventos-rep4.csv](../resultados/p4/lcarlos/eventos-rep4.csv) | Eventos de congestionamento da repetição selecionada |
+| [ciclos_p4.csv](../resultados/p4/lcarlos/ciclos_p4.csv) | Classificação dos 193 ciclos candidatos |
+| [resumo_p4.csv](../resultados/p4/lcarlos/resumo_p4.csv) | Resultados consolidados das cinco repetições |
+
+A reprodução das análises e dos gráficos utiliza os dados
+brutos existentes e dispensa uma nova execução do Mininet.
+
+Os resultados apresentados nesta seção correspondem às
+medições realizadas por lcarlos no WSL2. A comparação entre
+os ambientes experimentais dos integrantes será realizada
+na consolidação do trabalho do grupo.
