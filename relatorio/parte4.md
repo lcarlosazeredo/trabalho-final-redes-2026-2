@@ -410,6 +410,52 @@ aos critérios de seleção constituem limitações da análise.
 
 ## Reprodução dos resultados
 
+### Reprodução dos experimentos
+
+A automatização da coleta experimental foi implementada em
+[run_p4.sh](../run_p4.sh), adaptado do script fornecido [ig_starter/run_p4.sh](../ig_starter/run_p4.sh).
+
+Para verificar as condições do ambiente sem iniciar os
+experimentos, execute, na raiz do repositório,
+
+```bash
+sudo ./run_p4.sh --verificar
+```
+
+Para realizar uma nova série de cinco repetições, execute
+
+```bash
+sudo ./run_p4.sh
+```
+
+Cada repetição possui duração nominal de 165 segundos,
+considerando os 15 segundos de defasagem entre os fluxos
+e os 150 segundos de duração após a entrada do segundo fluxo.
+
+O script automatiza as seguintes etapas:
+
+- Verificação das dependências e do ambiente experimental.
+- Verificação da disponibilidade do TCP Reno e do Open vSwitch.
+- Registro das condições do relógio e do tempo de atividade.
+- Controle de execuções simultâneas.
+- Monitoramento da utilização da CPU com mpstat.
+- Execução da topologia haltere no Mininet.
+- Verificação dos arquivos produzidos.
+- Complementação dos metadados experimentais.
+- Validação da continuidade temporal e das vazões.
+- Devolução das permissões dos arquivos ao usuário.
+
+Cada execução cria um diretório exclusivo em
+`dados/p4/reproducao/`, preservando os dados experimentais
+originais utilizados na elaboração deste relatório.
+
+Durante o desenvolvimento, realizamos uma série independente
+de cinco repetições para validar a automatização completa.
+Todas foram concluídas com sucesso e produziram os arquivos
+esperados.
+
+### Reprodução das análises e dos gráficos
+
 A análise foi implementada em Python 3, utilizando NumPy,
 pandas, Matplotlib e SciPy, além das funções disponibilizadas
 em `ig_starter/ig_metrics.py`.
