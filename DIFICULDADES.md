@@ -32,8 +32,58 @@ O teste de conectividade apresentou 0% de perda de pacotes (2/2).
 A transmissão TCP Reno foi executada com sucesso durante 10 segundos.
 
 O ambiente apresentou funcionamento adequado nos testes preliminares.
-A validação do desempenho sob restrições de capacidade e atraso será
-realizada durante os experimentos da Parte 2.
+Posteriormente, sua utilização foi validada durante os experimentos
+com restrições de capacidade, atraso e tamanho de fila, considerando
+as dificuldades de temporização documentadas na Parte 2.
+
+### 1.2. Seleção do interpretador Python
+
+O ambiente utilizado possui uma instalação do Miniconda, cujo
+ambiente base é ativado automaticamente em novos terminais.
+
+Como as dependências do Mininet foram instaladas através do
+gerenciador de pacotes do Ubuntu, optamos pela utilização do
+interpretador Python do sistema durante os experimentos.
+
+A configuração foi verificada através dos comandos:
+
+    conda deactivate
+    which python3
+    python3 --version
+
+O interpretador utilizado foi `/usr/bin/python3`, versão 3.12.3.
+
+Posteriormente, os scripts de automatização passaram a indicar
+explicitamente o caminho do interpretador, evitando depender
+do ambiente Python ativo no terminal.
+
+### 1.3. Disponibilidade dos módulos e persistência das configurações
+
+Durante a preparação do ambiente, verificamos a disponibilidade
+dos módulos relacionados à emulação de atrasos, ao controle de
+tráfego e aos algoritmos de congestionamento.
+
+Após a reinicialização do WSL2, observamos que algumas
+configurações realizadas durante a sessão anterior precisavam
+ser reaplicadas.
+
+O parâmetro `net.ipv4.tcp_no_metrics_save` retornou ao valor zero
+e o algoritmo Scalable deixou de aparecer entre os algoritmos
+de congestionamento disponíveis.
+
+As configurações foram reaplicadas conforme necessário.
+
+    sudo modprobe sch_netem
+    sudo modprobe sch_red
+    sudo modprobe tcp_scalable
+    sudo sysctl -w net.ipv4.tcp_no_metrics_save=1
+
+Durante o desenvolvimento da automatização, incluímos verificações
+das dependências e dos módulos necessários à configuração utilizada
+em cada experimento.
+
+Verificamos também que o código fornecido configura o parâmetro
+`tcp_no_metrics_save` individualmente nos hosts do Mininet.
 
 ## Parte 2 — Bufferbloat e o dente de serra do Reno
 
@@ -214,9 +264,9 @@ para repetir a comparação. Os registros `relogios-20261216-175458.txt` e
 `relogios-20261216-175837.txt` correspondem a antes e depois da pausa.
 O controle adicional está em `resultado_apos_pausa_timesyncd.txt`.
 
-**Estado:** Correção validada nas repetições 3 e 4 do experimento
-com buffer de 100 pacotes. Os picos periódicos de RTT deixaram
-de ser observados.
+**Estado:** Investigação inicial. A identificação da origem
+dos saltos periódicos e a validação da correção são apresentadas
+nas Seções 2.5 e 2.6.
 
 ### 2.6. Validação da correção e influência da carga computacional
 
@@ -262,8 +312,368 @@ em paralelo.
 
 **Estado:** Correção validada experimentalmente.
 
+### 2.7. Persistência da configuração de sincronização
+
+Após os testes iniciais de interrupção temporária do serviço
+`systemd-timesyncd`, adotamos a desativação persistente desse
+serviço no ambiente WSL2 utilizado nos experimentos.
+
+Mantivemos ativa a sincronização implícita do Hyper-V.
+
+Após reiniciar o ambiente, verificamos a configuração através
+dos comandos:
+
+    systemctl is-enabled systemd-timesyncd
+    systemctl is-active systemd-timesyncd
+    cat /sys/module/hv_utils/parameters/timesync_implicit
+
+Os resultados observados foram:
+
+| Parâmetro | Resultado |
+|---|---|
+| Inicialização automática do systemd-timesyncd | disabled |
+| Estado do systemd-timesyncd | inactive |
+| timesync_implicit | Y |
+
+Em uma nova execução do teste de temporização, nenhum evento
+acima do limiar de 100 ms foi registrado. O maior intervalo
+observado foi de aproximadamente 12,1 ms.
+
+A configuração permaneceu aplicada durante os experimentos
+posteriores, inclusive em sessões com mais de três dias
+de atividade.
+
+Essa configuração foi adotada especificamente no ambiente
+WSL2 investigado. Os scripts de reprodução consultam e
+registram o estado da sincronização sem modificar automaticamente
+a configuração do computador utilizado.
+
 ## Parte 3 — Aquecimento teórico e computacional
 
+### 3.1. Interpretação da contração da injustiça
+
+Durante o desenvolvimento da Parte 3, foi necessário distinguir
+o fator de redução multiplicativa da janela do fator de contração
+da injustiça entre ciclos consecutivos.
+
+Para dois fluxos com alocação normalizada
+
+$$
+x=(1+u,1-u),
+$$
+
+obtivemos
+
+$$
+U(x)=-\ln(1-u^2).
+$$
+
+Nas proximidades da direção justa, temos a aproximação
+
+$$
+U(x)\approx u^2.
+$$
+
+Consequentemente, se o desvio relativo é reduzido por um fator
+$\beta$ a cada ciclo, a injustiça apresenta uma contração
+aproximada por um fator $\beta^2$.
+
+A implementação computacional permitiu comparar os valores
+analíticos com os resultados obtidos pelas funções fornecidas
+em `ig_metrics.py`.
+
+| Desvio inicial | Razão entre injustiças |
+|---|---:|
+| 0,20 | 0,246199 |
+| 0,10 | 0,249059 |
+| 0,05 | 0,249765 |
+
+Os resultados demonstraram numericamente a aproximação da
+razão ao valor 0,25 para o TCP Reno, à medida que o desvio
+se aproxima de zero.
+
+Essa análise fundamentou a interpretação dos resultados
+experimentais da questão 4.4.
+
 ## Parte 4 — Medindo a decomposição pitagórica
+
+### 4.1. Registro das condições experimentais
+
+Durante a primeira execução da Parte 4, não conseguimos
+confirmar o registro adequado da utilização da CPU durante
+todo o intervalo de tráfego.
+
+Uma das hipóteses levantadas foi a utilização incorreta da
+variável `RODADA` entre terminais diferentes. Cada terminal
+possui seu próprio ambiente de variáveis, mesmo quando ambos
+estão no mesmo diretório do repositório.
+
+A causa específica da ausência dos registros não pôde ser
+confirmada.
+
+Decidimos preservar a primeira repetição como experimento
+piloto e realizar cinco repetições adicionais com monitoramento
+das condições de execução.
+
+Nas repetições seguintes, verificamos previamente a existência
+dos arquivos:
+
+- `cpu.txt`
+- `uptime.txt`
+- `relogio.txt`
+
+Posteriormente, a criação dos diretórios e o monitoramento
+dos recursos computacionais foram incorporados ao script
+de automatização.
+
+### 4.2. Identificação do intervalo efetivo de monitoramento
+
+Durante a análise da segunda repetição, identificamos uma
+utilização máxima agregada da CPU de 95,02%.
+
+Inicialmente, esse resultado levantou dúvidas sobre a validade
+da rodada.
+
+Ao comparar os horários registrados pelo `mpstat` com o campo
+`inicio_epoch` do arquivo `metadata.json`, verificamos que o
+pico ocorreu antes do início do tráfego experimental.
+
+| Evento | Horário |
+|---|---|
+| Pico de utilização da CPU | 09:26:16 |
+| Início do experimento | 09:26:47 |
+| Término nominal | 09:29:32 |
+
+Considerando apenas o intervalo experimental, a utilização
+máxima agregada foi de 54,63%, enquanto o maior valor
+individual registrado foi de 62,20%.
+
+Implementamos a seleção automática das amostras de CPU
+correspondentes ao período experimental, incluindo o tratamento
+do fuso horário e de possíveis transições de data.
+
+A análise individual dos processadores lógicos também foi
+incorporada à validação das rodadas.
+
+### 4.3. Identificação das reduções da janela de congestionamento
+
+Durante a inspeção das séries temporais, observamos que a
+redução da janela de congestionamento do TCP Reno no Linux
+pode ocorrer gradualmente ao longo de várias amostras.
+
+Na Parte 2, por exemplo, identificamos uma redução de 96
+para 48 pacotes entre os instantes 33,1586 s e 33,9347 s.
+
+Uma estratégia baseada exclusivamente na identificação de
+grandes quedas entre duas amostras consecutivas poderia
+deixar de detectar esses eventos.
+
+Implementamos a função `detect_backoffs()` considerando as
+alterações de `ssthresh`, a redução acumulada da janela e
+os intervalos durante os quais a janela permanece constante
+ou decrescente.
+
+O comportamento observado é compatível com a recuperação
+gradual do TCP no Linux descrita no enunciado.
+
+### 4.4. Agrupamento temporal das reduções
+
+Dois fluxos sujeitos ao mesmo episódio de congestionamento
+podem iniciar suas reduções em instantes ligeiramente diferentes.
+
+Na quarta repetição, por exemplo, observamos reduções nos
+instantes 33,4365 s e 33,4777 s, correspondentes a uma
+diferença de 41,2 ms.
+
+Adotamos uma tolerância de 250 ms para agrupar os sinais de
+redução pertencentes ao mesmo evento, tomando como referência
+a primeira reação detectada.
+
+O valor foi escolhido considerando a ordem de grandeza dos
+RTTs suavizados observados durante a competição.
+
+Também investigamos a sensibilidade dos resultados à escolha
+dessa tolerância.
+
+| Tolerância | Média das razões por repetição |
+|---|---:|
+| 200 ms | 0,28095 |
+| 250 ms | 0,28046 |
+| 300 ms | 0,28046 |
+
+As estimativas apresentaram pequena variação dentro do
+intervalo de tolerâncias investigado.
+
+### 4.5. Representação da injustiça em escala logarítmica
+
+A questão 4.2 solicita a representação da injustiça em escala
+logarítmica.
+
+Entretanto, quando os dois fluxos apresentam janelas iguais,
+a injustiça assume valor zero, para o qual o logaritmo
+não está definido.
+
+Na quarta repetição, identificamos 2.505 amostras com janelas
+iguais, correspondentes a 16,77% dos instantes analisados e
+aproximadamente 25,05 segundos acumulados.
+
+Para preservar essa informação, representamos os valores
+positivos na escala logarítmica e acrescentamos uma faixa
+inferior ao gráfico indicando os instantes de justiça perfeita.
+
+Essa solução preservou os valores originais da métrica sem
+introduzir constantes artificiais para viabilizar o cálculo
+do logaritmo.
+
+### 4.6. Piso de ruído da injustiça
+
+A natureza inteira da janela de congestionamento limita a
+precisão da estimativa da razão entre injustiças consecutivas.
+
+Quando a injustiça se aproxima de zero, pequenas variações
+de um pacote podem produzir grandes alterações relativas
+nessa razão.
+
+Utilizamos o piso de ruído indicado no enunciado,
+
+$$
+U_{\mathrm{piso}}=\frac{1}{(x_1+x_2)^2},
+$$
+
+e adotamos uma margem de segurança de dez vezes esse valor
+nas duas extremidades de cada ciclo.
+
+Dos 193 ciclos candidatos, 45 foram excluídos por esse
+critério após a aplicação dos critérios anteriores.
+
+Ao reduzir a margem de segurança de dez para quatro vezes
+o piso estimado, a média das razões passou de 0,28046
+para 0,27486.
+
+### 4.7. Reduções adicionais durante a recuperação
+
+Durante a análise inicial das razões entre ciclos, identificamos
+valores elevados que motivaram a inspeção das séries de
+`cwnd` e `ssthresh`.
+
+Observamos casos em que uma nova redução ocorreu antes que
+a janela voltasse a crescer, levando o detector a agrupar
+reduções sucessivas em um único evento.
+
+Foram identificados dois ciclos com esse comportamento.
+
+| Repetição | Ciclo | Razão aproximada |
+|---|---:|---:|
+| rep3 | 5 | 44,26 |
+| rep6 | 21 | 18,09 |
+
+Na sexta repetição, o limiar do segundo fluxo passou por
+31 e 15 pacotes durante a sequência de reduções.
+
+Implementamos um critério adicional de identificação baseado
+na diminuição simultânea de `cwnd` e `ssthresh` quando a
+janela anterior já havia atingido ou ficado abaixo do limiar
+anterior.
+
+A média das médias por repetição apresentou os seguintes
+resultados.
+
+| Procedimento | Resultado |
+|---|---:|
+| Antes do filtro adicional | 0,53445 |
+| Após o filtro adicional | 0,28046 |
+
+O critério foi desenvolvido após a inspeção dos dados e
+aplicado uniformemente às cinco repetições.
+
+A forte sensibilidade da estimativa a esses dois ciclos
+constitui uma limitação metodológica da análise.
+
+Todos os registros foram preservados, incluindo os ciclos
+excluídos e seus respectivos motivos de exclusão.
+
+Durante os testes de sensibilidade, verificamos que a retirada
+do filtro de reduções adicionais aumentou o número de ciclos
+aceitos de 77 para 78.
+
+Embora dois ciclos tenham sido inicialmente classificados como
+portadores de reduções adicionais, apenas o ciclo 21 da rep6
+foi reincorporado à estimativa. O ciclo 5 da rep3 continuou
+excluído pelo critério do piso de ruído.
+
+Na rep6, a inclusão desse único ciclo alterou a média de
+0,308520 para 1,578472.
+
+Esse resultado evidencia a sobreposição entre os critérios
+de exclusão e a influência que uma única observação pode
+exercer sobre a estimativa da razão entre injustiças.
+
+Os resultados individuais dos testes estão disponíveis em
+[sensibilidade_repeticoes.csv](resultados/p4/lcarlos/sensibilidade_repeticoes.csv).
+
+### 4.8. Automatização dos experimentos
+
+A execução manual dos experimentos exigia dois terminais,
+a configuração das variáveis de ambiente, o monitoramento
+da CPU e a verificação individual dos arquivos produzidos.
+
+Adaptamos o script fornecido em `ig_starter/run_p4.sh`
+para a configuração experimental utilizada na Parte 4.
+
+Durante o desenvolvimento, incorporamos os seguintes cuidados.
+
+| Dificuldade identificada | Procedimento adotado |
+|---|---|
+| Seleção do interpretador Python | Utilização explícita do Python do sistema |
+| Variáveis independentes entre terminais | Definição automática do diretório de cada rodada |
+| Ausência de registros de CPU | Inicialização e verificação do mpstat |
+| Execuções simultâneas | Bloqueio exclusivo com flock |
+| Interrupção do monitoramento | Tratamento de sinais com trap |
+| Arquivos pertencentes ao root | Devolução da propriedade ao usuário |
+| Sobrescrita dos dados experimentais | Criação de diretórios exclusivos com mktemp |
+| Arquivos ausentes ou vazios | Verificação automática dos arquivos esperados |
+| Validação manual das rodadas | Integração com a função verificar_rodada() |
+
+O desenvolvimento foi realizado progressivamente, incluindo
+testes das dependências, do bloqueio entre processos, do
+monitoramento da CPU e de uma rodada individual antes da
+execução da série completa.
+
+Em 21/12/2026, executamos uma série independente de cinco
+repetições utilizando o comando `sudo ./run_p4.sh`.
+
+As cinco repetições foram concluídas com sucesso utilizando
+a versão do código identificada pelo commit `136d8e5`.
+
+### 4.9. Lacunas simultâneas durante a reprodução experimental
+
+Durante a terceira repetição da série automatizada
+`reno-n2-B100-SEhZnvkP`, identificamos lacunas superiores
+a 100 ms nos três arquivos de séries temporais.
+
+| Arquivo | Início (s) | Fim (s) | Duração (ms) |
+|---|---:|---:|---:|
+| flow1.csv | 60,4044 | 60,7154 | 311,0 |
+| flow2.csv | 60,5469 | 60,7153 | 168,4 |
+| queue.csv | 60,2607 | 60,7163 | 455,6 |
+
+Os instantes de retomada das três séries apresentaram uma
+diferença máxima de aproximadamente 1 ms.
+
+Ao comparar os registros com o monitoramento da CPU,
+identificamos uma utilização global de 50,00% e uma
+utilização individual máxima de 72,73% no registro
+das 17:30:24, próximo ao instante da ocorrência.
+
+A sobreposição temporal das lacunas é compatível com uma
+possível interferência comum nos processos de coleta.
+
+A resolução temporal do monitoramento e a ausência de
+instrumentação adicional impedem determinar a causa exata
+da ocorrência.
+
+A rodada foi preservada como parte dos testes de reprodução.
+Os resultados principais da questão 4.4 permanecem baseados
+nas cinco repetições monitoradas da coleta original.
 
 ## Parte 5 — Leis de escala janela × perda

@@ -385,7 +385,47 @@ $$
 \bar R=0{,}280456,\qquad IC_{95\%}=[0{,}245742\,,\,0{,}315171].
 $$
 
-A previsão de 0,25 é compatível com o intervalo. O intervalo descreve a variação entre as cinco médias sob os critérios escolhidos. Ao variar a tolerância de agrupamento para 200 e 300 ms, as estimativas foram 0,28095 e 0,28046. Reduzindo a margem do piso de dez para quatro vezes, a média ficou em 0,27486.
+### Análise de sensibilidade
+
+Investigamos a influência dos critérios de seleção dos ciclos
+sobre a estimativa da razão entre injustiças consecutivas.
+
+Variamos individualmente a tolerância temporal de agrupamento
+dos eventos, a margem de segurança do piso de ruído e a aplicação
+do filtro de reduções adicionais, mantendo os demais parâmetros
+constantes.
+
+Para cada cenário, calculamos novamente as médias das cinco
+repetições e os respectivos intervalos de confiança de 95%.
+
+| Cenário | Ciclos limpos | Média | Desvio padrão | IC 95% |
+|---|---:|---:|---:|---|
+| Referência | 77 | 0,280456 | 0,027958 | [0,245742; 0,315171] |
+| Tolerância de 200 ms | 76 | 0,280946 | 0,027691 | [0,246563; 0,315328] |
+| Tolerância de 300 ms | 77 | 0,280456 | 0,027958 | [0,245742; 0,315171] |
+| Margem de quatro vezes o piso | 94 | 0,274861 | 0,025366 | [0,243366; 0,306357] |
+| Sem filtro de reduções adicionais | 78 | 0,534447 | 0,584087 | [-0,190792; 1,259686] |
+
+A estimativa apresentou pequena variação diante das alterações
+na tolerância temporal e na margem de segurança do piso de ruído.
+
+A retirada do filtro de reduções adicionais apresentou o maior
+impacto sobre os resultados, tanto na média quanto na dispersão
+das estimativas.
+
+Nesse cenário, o intervalo de confiança apresentou limite
+inferior negativo, embora a razão entre injustiças seja uma
+grandeza não negativa. Esse resultado decorre da construção
+simétrica do intervalo t de Student diante da elevada dispersão
+observada em uma amostra de cinco repetições.
+
+A análise evidencia a importância da identificação adequada dos
+eventos de redução e a sensibilidade dos resultados aos critérios
+metodológicos adotados.
+
+Os critérios foram investigados de forma exploratória e aplicados
+uniformemente às cinco repetições, preservando os dados originais
+e os resultados dos diferentes cenários.
 
 ### Discussão dos resultados
 
@@ -496,6 +536,8 @@ Os resultados são armazenados nos seguintes arquivos.
 | [eventos-rep4.csv](../resultados/p4/lcarlos/eventos-rep4.csv) | Eventos de congestionamento da repetição selecionada |
 | [ciclos_p4.csv](../resultados/p4/lcarlos/ciclos_p4.csv) | Classificação dos 193 ciclos candidatos |
 | [resumo_p4.csv](../resultados/p4/lcarlos/resumo_p4.csv) | Resultados consolidados das cinco repetições |
+| [sensibilidade_repeticoes.csv](../resultados/p4/lcarlos/sensibilidade_repeticoes.csv) | Resultados individuais das cinco repetições em cada cenário |
+| [sensibilidade_resumo.csv](../resultados/p4/lcarlos/sensibilidade_resumo.csv) | Médias, desvios e intervalos de confiança dos cenários investigados |
 
 A reprodução das análises e dos gráficos utiliza os dados
 brutos existentes e dispensa uma nova execução do Mininet.
@@ -504,3 +546,10 @@ Os resultados apresentados nesta seção correspondem às
 medições realizadas por lcarlos no WSL2. A comparação entre
 os ambientes experimentais dos integrantes será realizada
 na consolidação do trabalho do grupo.
+
+Para reproduzir a análise de sensibilidade dos critérios
+de seleção dos ciclos, execute
+
+```bash
+python3 -m analises.ciclos_p4 --sensibilidade
+```
