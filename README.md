@@ -10,6 +10,12 @@ de controle de congestionamento TCP por meio de experimentos realizados
 no Mininet, abordando bufferbloat, justiça, eficiência e geometria da
 informação do AIMD.
 
+Para reproduzir os 21 gráficos com as medições preservadas, consulte a
+[seção 7](#7-reprodução-dos-gráficos-a-partir-dos-dados-brutos). Para
+coletar novos dados no Mininet, siga as seções 3 e 4. A Parte 3 contém
+a [verificação teórica](relatorio/parte3.md), que pode ser conferida
+na raiz do projeto com `/usr/bin/python3 -m analises.analisar_p3`.
+
 ## 2. Ambiente de desenvolvimento
 
 O ambiente utilizado inicialmente para a realização dos experimentos
@@ -88,6 +94,8 @@ sudo apt install -y \
     sysstat \
     python3-numpy \
     python3-pandas \
+    python3-scipy \
+    python3-pil \
     python3-matplotlib
 ```
 
@@ -160,7 +168,8 @@ sudo mn -c
 - Preservar os dados brutos de cada experimento.
 - Monitorar a utilização da CPU durante as execuções.
 
-Para monitorar a CPU em outro terminal:
+Os scripts de coleta registram a CPU automaticamente em `cpu.txt`.
+Para acompanhar uma execução manual em outro terminal, use
 
 ```bash
 mpstat -P ALL 1
@@ -173,6 +182,38 @@ Python instaladas pelo gerenciador de pacotes do Ubuntu.
 ```bash
 conda deactivate
 ```
+
+### 4.1. Novas coletas com TCP Reno
+
+Execute os scripts na raiz de um clone Git para registrar o commit em
+cada rodada. O `run_p2.sh` verifica a existência de `HEAD` mesmo no modo
+`--verificar`. Uma pasta extraída com `git archive` serve para regenerar os
+gráficos, mas não contém o histórico Git necessário para essa verificação.
+
+Antes das coletas, confira o relógio e a configuração das métricas TCP.
+Usamos o comando abaixo para evitar o reaproveitamento de métricas entre
+conexões. Ele altera a configuração do sistema até a próxima reinicialização
+ou alteração do parâmetro. O `dumbbell.py` também o configura nos hosts virtuais.
+
+```bash
+timedatectl status
+sudo sysctl -w net.ipv4.tcp_no_metrics_save=1
+```
+
+A opção `--verificar` confere o ambiente sem iniciar rodadas. Por exemplo,
+`sudo ./run_p4.sh --verificar` verifica os pré-requisitos da Parte 4.
+Execute uma série por vez em um ambiente dedicado ao Mininet.
+
+| Parte | Comando | Rodadas por série | Duração nominal por rodada | Saída |
+|---|---|---:|---|---|
+| 2 | `sudo ./run_p2.sh` | 4 | 200 s | `dados/p2/reproducao/` |
+| 4 | `sudo ./run_p4.sh` | 5 | 165 s, incluindo a defasagem de 15 s | `dados/p4/reproducao/` |
+| 5 | `sudo ./run_p5.sh` | 20 | 200 s, incluindo o transiente de 20 s | `dados/p5/lcarlos/` |
+
+Cada execução cria uma nova pasta. O `plot_all.sh` continua usando as
+séries originais indicadas na seção 7. O arquivo
+[DIFICULDADES.md](DIFICULDADES.md) registra as verificações de temporização
+no WSL2 e os critérios adotados para tratar anomalias nas coletas.
 
 ## 5. Código de referência
 
@@ -188,3 +229,54 @@ https://github.com/danielsadoc/trabalho-redes-ig
 
 O código fornecido por terceiros mantém suas respectivas condições
 de uso e autoria.
+
+## 7. Reprodução dos gráficos a partir dos dados brutos
+
+Para regenerar os gráficos das coletas de `lcarlos`, execute os comandos
+abaixo na raiz do projeto, sem `sudo`. Essa etapa utiliza o Python do
+sistema (`/usr/bin/python3`) e dispensa uma nova execução do Mininet.
+No Ubuntu, as bibliotecas necessárias são `python3-numpy`, `python3-pandas`,
+`python3-scipy`, `python3-matplotlib` e `python3-pil`.
+
+```bash
+./plot_all.sh --verificar
+./plot_all.sh
+```
+
+O primeiro comando confere as dependências, a sintaxe dos módulos e a
+presença dos arquivos de entrada. O segundo executa as análises em uma
+pasta temporária e exibe o caminho dos gráficos e do arquivo `execucao.log`.
+Para guardar os resultados em uma pasta permanente, escolha um diretório
+que ainda não exista e use, por exemplo, `./plot_all.sh --saida ~/figuras-redes`.
+
+| Parte | Rodadas disponíveis | Figuras | Dados usados |
+|---|---:|---:|---|
+| 2 | 6 | 8 | [Janela, fila e RTT](dados/p2/lcarlos/). As figuras principais correspondem a `q100/rep4` e `q20/rep2`. |
+| 4 | 6 | 11 | [Dois fluxos Reno](dados/p4/lcarlos/reno-n2-B100/). Os cinco gráficos detalhados usam a rep4 e a análise dos ciclos usa as repetições 2 a 6. |
+| 5 | 20 | 2 | [Quatro probabilidades de perda](dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/), com cinco repetições por configuração. A figura do transiente usa `reno-p2e-4/rep1`. |
+
+As figuras individuais incluem rodadas preservadas para diagnóstico.
+Os critérios de seleção das medições estão descritos nos relatórios das
+[Partes 2](relatorio/parte2.md), [4](relatorio/parte4.md) e
+[5](relatorio/parte5.md).
+
+### Conferência das imagens
+
+Testamos o [commit 19084ab](https://github.com/lcarlosazeredo/trabalho-final-redes-2026-2/commit/19084abb32f913a64767d17d39acd9243f27c5f7)
+no WSL2 em duas condições. Primeiro usamos a pasta de trabalho. Depois
+extraímos o conteúdo versionado com `git archive HEAD` em uma pasta vazia
+e repetimos a geração no mesmo ambiente.
+
+| Execução | Figuras idênticas em pixels | Diferentes | Sem referência |
+|---|---:|---:|---:|
+| Pasta de trabalho | 21 | 0 | 0 |
+| Cópia extraída do Git | 21 | 0 | 0 |
+
+O script compara as dimensões e os valores RGBA de cada pixel com os
+das imagens em [graficos/](graficos/). A compressão e os metadados dos
+PNGs ficam fora da comparação. Confira o resumo no terminal, pois o
+código de saída pode ser zero mesmo quando há diferenças visuais.
+
+O segundo teste mostrou que os arquivos versionados bastaram para
+regenerar as figuras no ambiente descrito na seção 2. Os dois testes
+usaram as mesmas medições e as mesmas bibliotecas instaladas.
