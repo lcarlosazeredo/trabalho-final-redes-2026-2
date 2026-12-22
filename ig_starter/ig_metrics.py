@@ -9,7 +9,7 @@ Notacao (Secao 3 do enunciado):
     I(x) = n (rho - log rho - 1), rho = AM(z) sum(mu) / c        (ineficiencia)
     D_IS(x || x*) = U(x) + I(x),  x* = c mu / sum(mu)            (decomposicao pitagorica)
 
-As funcoes marcadas com TODO fazem parte do trabalho:
+Funções propostas no trabalho:
     detect_backoffs  -> Parte 4 (pergunta 4.3)
     sync_estimate    -> Parte 6 (pergunta 6.1)
 """
@@ -112,7 +112,7 @@ def throughput_mbps(df: pd.DataFrame, t_from: float | None = None, t_to: float |
     return float(8e-6 * (d["bytes_acked"].iloc[-1] - d["bytes_acked"].iloc[0]) / dt)
 
 
-# ----------------------------------------------------------------------------- TODO
+# ----------------------------------------------------------------------------- eventos
 def detect_backoffs(t, cwnd, ssthresh=None, drop_frac: float = 0.2,
                     timeout_cwnd: int = 2) -> tuple[np.ndarray, np.ndarray]:
     """Detecta reducoes de janela de UM fluxo.
@@ -126,9 +126,7 @@ def detect_backoffs(t, cwnd, ssthresh=None, drop_frac: float = 0.2,
 
     Devolve (t_reducoes, t_timeouts), dois arrays de instantes em segundos.
     """
-    # TODO (Parte 4, pergunta 4.3)
-
-    #Conversão dos daos
+    # Parte 4, questão 4.3. Conversão dos dados.
     t = np.asarray(t, float)
     w = np.asarray(cwnd, float)
 
@@ -137,13 +135,13 @@ def detect_backoffs(t, cwnd, ssthresh=None, drop_frac: float = 0.2,
     else:
         s = np.asarray(ssthresh, float)
 
-    #Inicialização
+    # Inicialização
     reducoes = []
     timeouts = []
 
     i = 1
 
-    #Detecção do início de uma possível redução
+    # Detecção do início de uma possível redução
     while i < len(w):
 
         mudou = np.isfinite(s[i]) and s[i] != s[i-1]
@@ -151,7 +149,8 @@ def detect_backoffs(t, cwnd, ssthresh=None, drop_frac: float = 0.2,
         if not mudou and w[i] >= w[i-1]:
             i += 1
             continue
-        #Identificação da queda acumulada
+
+        # Identificação da queda acumulada
         j = i
 
         while j + 1 < len(w) and w[j+1] <= w[j]:
@@ -159,8 +158,9 @@ def detect_backoffs(t, cwnd, ssthresh=None, drop_frac: float = 0.2,
             j += 1
 
             if np.isfinite(s[j]) and s[j] != s[j-1]:
-                mudou = True  
-        #Classificação dos eventos
+                mudou = True
+
+        # Classificação dos eventos
         if w[j] <= timeout_cwnd and w[i-1] > timeout_cwnd:
 
             timeouts.append(t[i])
@@ -172,9 +172,8 @@ def detect_backoffs(t, cwnd, ssthresh=None, drop_frac: float = 0.2,
             reducoes.append(t[i])
 
         i = j + 1
+
     return np.array(reducoes), np.array(timeouts)
-        
-    raise NotImplementedError
 
 
 def sync_estimate(backoffs: list[tuple[float, str]], n: int, delta: float) -> tuple[float, float]:
