@@ -1,0 +1,2 @@
+serie,numero_pontos,graus_liberdade,coeficiente_linear,coeficiente_angular,K,alpha_estimado,alpha_teorico,R2,erro_padrao_b,b_inferior,b_superior,alpha_inferior,alpha_superior,erro_relativo_pct,compativel
+reno-n1-B2000-ZW27xaxx,4,2,0.1641766841054908,-0.5088505951955059,1.178422505226463,1.9652133837355328,2.0,0.9998708501263307,0.0040893127651483105,-0.5264454879279323,-0.4912557024630795,1.8995319039317036,2.0355997802898895,1.739330813223361,True
