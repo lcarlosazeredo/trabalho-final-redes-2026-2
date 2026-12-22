@@ -677,3 +677,156 @@ Os resultados principais da questão 4.4 permanecem baseados
 nas cinco repetições monitoradas da coleta original.
 
 ## Parte 5 — Leis de escala janela × perda
+
+### 5.1. Configuração da perda aleatória no gargalo
+
+A análise usa a probabilidade de perda por pacote `p`, enquanto
+o argumento `--loss` de `dumbbell.py` recebe uma porcentagem.
+Por exemplo, para `p = 0,001` usamos `--loss 0.1`. Informar o
+valor decimal diretamente reduziria a perda configurada por
+um fator de 100.
+
+Durante a adaptação de [run_p5.sh](run_p5.sh), identificamos
+referências à pasta e ao validador de dois fluxos da Parte 4.
+Corrigimos esses pontos antes da coleta e separamos a rodada
+piloto das cinco repetições de cada configuração.
+
+O campo `args.qdisc` pode manter o valor padrão `pfifo` mesmo
+quando a opção `--loss` instala o `netem`. Por isso, conferimos
+a conversão entre probabilidade e porcentagem e a perda
+informada pelo `tc` no campo `qdisc_gargalo` de `metadata.json`.
+A configuração da perda foi aplicada na saída do switch
+para o gargalo. O atraso de propagação foi aplicado no emissor.
+
+### 5.2. Descartes concentrados no transiente
+
+Na primeira repetição com `p = 0,0002`, a fila registrou 826
+descartes e 216.506 pacotes transmitidos. A fração de descartes
+da rodada completa foi de 0,38%, cerca de 19 vezes a perda
+aleatória configurada de 0,02%.
+
+Comparamos os contadores de [queue.csv](dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-4/rep1/queue.csv)
+com a evolução da janela e da fila no [gráfico da rodada](graficos/p5/lcarlos/p5-cwnd-reno-p2e-4-rep1.png).
+
+| Medição | Antes de 20 s | De 20 s até antes de 200 s |
+|---|---:|---:|
+| Pacotes descartados | 794 | 32 |
+| Ocupação máxima da fila (pacotes) | 2.000 | 15 |
+| Janela máxima (pacotes) | 3.176 | 246 |
+
+O buffer atingiu sua capacidade durante o *slow start*.
+A concentração de 96,13% dos descartes nos primeiros 20 s
+é compatível com transbordamento nesse período. O contador
+agregado não permite atribuir uma causa a cada descarte.
+
+Preservamos os arquivos completos e aplicamos o recorte
+de 20 a 200 s tanto à janela média quanto à contagem de
+eventos. Como `dropped` é cumulativo, subtraímos do último
+valor anterior a 200 s o último valor anterior a 20 s.
+Nas 20 rodadas, a maior ocupação amostrada após o transiente
+foi de 80 pacotes, equivalente a 4% do buffer.
+
+### 5.3. Vazão útil abaixo da capacidade do gargalo
+
+As médias da vazão útil por configuração variaram entre
+0,934 e 10,331 Mb/s, com o gargalo configurado em 50 Mb/s.
+Para interpretar essa diferença, comparamos a janela com
+o produto banda-atraso. Com RTT de propagação de 100 ms e
+pacotes de 1.500 bytes, o BDP é de aproximadamente 417 pacotes.
+
+A maior janela média entre as quatro configurações foi de
+89,76 pacotes. As reduções provocadas pelas perdas ajudam a
+explicar por que um único fluxo não ocupou toda a capacidade
+disponível. Mantivemos a verificação da vazão e examinamos
+também a fila e a utilização da CPU em cada repetição.
+
+### 5.4. Picos de CPU e lacunas de amostragem
+
+Na série de 22/12/2026, o uso global médio da CPU variou
+de 15,77% a 18,65% entre as rodadas. O maior valor registrado
+em uma CPU lógica foi de 97,92%. O monitoramento com
+`mpstat` apresentou lacunas na rep3 de `p = 0,001` e na rep2
+de `p = 0,02`. A resolução de um segundo limita a identificação
+de picos breves.
+
+Verificamos separadamente os intervalos superiores a 100 ms
+entre amostras consecutivas no período útil das 20 rodadas.
+
+| Série | Rodadas afetadas | Intervalos | Duração acumulada |
+|---|---:|---:|---:|
+| flow1.csv | 12 | 21 | 9,6541 s |
+| queue.csv | 6 | 11 | 4,7744 s |
+
+As durações incluem o intervalo normal entre amostras.
+A maior lacuna de `cwnd` foi de 1,2698 s na rep4 de
+`p = 0,02`. A causa das lacunas permanece indeterminada.
+O [registro da execução](diagnosticos/lcarlos/p5/execucao-20261222-134017.txt)
+reúne os avisos e as medições de CPU por repetição.
+
+### 5.5. Sensibilidade do expoente às lacunas
+
+Para avaliar a influência das lacunas, repetimos o ajuste
+da questão 5.1 com três seleções das médias por rodada.
+Em cada seleção, recalculamos a média de cada configuração
+antes de ajustar a reta em escala log-log.
+
+| Seleção | Rodadas | Expoente estimado |
+|---|---:|---:|
+| Todas as rodadas da série definitiva | 20 | 1,965213 |
+| Sem a rep4 de p = 0,02 | 19 | 1,968190 |
+| Apenas rodadas sem intervalos de cwnd acima de 100 ms no período útil | 8 | 1,963121 |
+
+Na última seleção, utilizamos as repetições 1 e 3, 1 e 4,
+2 e 5, 1 e 3, respectivamente, em ordem crescente de
+probabilidade de perda. Essa comparação é exploratória,
+pois restam apenas duas repetições por configuração.
+
+Mantivemos as 20 rodadas na análise principal. A estimativa
+do expoente variou pouco nesses testes, mas as lacunas ainda
+podem ocultar reduções breves da janela.
+
+### 5.6. Reduções multiplicativas consecutivas
+
+O detector da Parte 4 agrupa quedas graduais da janela
+durante a recuperação. Na rep1 de `p = 0,0002`, identificamos
+dois trechos em que uma segunda redução ocorreu antes da
+retomada do crescimento aditivo.
+
+| Instantes das mudanças de ssthresh (s) | Evolução da cwnd (pacotes) |
+|---|---|
+| 50,5882 e 50,6983 | 160 → 80 → 40 |
+| 115,5860 e 115,7460 | 88 → 44 → 22 |
+
+Em ambos os trechos, a janela atingiu o primeiro limiar e
+voltou a cair junto com uma nova redução de `ssthresh`.
+O detector original agrupou cada par em um único evento.
+
+Preservamos a implementação da Parte 4. Em
+[eventos_p5.py](analises/eventos_p5.py), passamos a separar
+uma nova redução quando a janela já atingiu o limiar anterior
+ou ficou abaixo dele e, na amostra seguinte, tanto `cwnd`
+quanto `ssthresh` diminuem.
+
+A contagem da primeira rodada passou de 30 para 32 eventos.
+Nas 20 rodadas, passou de 2.228 para 2.317. Conferimos os
+dois casos acima manualmente. A diferença de 89 eventos no
+conjunto da série mede o efeito da mudança de critério.
+
+### 5.7. Distinção entre descartes, reduções e possíveis timeouts
+
+No período útil, registramos 2.758 pacotes descartados no
+gargalo e estimamos 2.317 eventos de redução da janela no
+emissor. Vários descartes podem ocorrer durante uma mesma
+recuperação. Por isso, apresentamos as duas contagens
+separadamente na questão 5.2.
+
+Dos 2.317 eventos, 88 foram classificados como possíveis
+*timeouts*. O detector usa como indício uma queda de uma
+janela acima de dois segmentos para uma janela de até dois.
+Uma redução multiplicativa de quatro para dois segmentos
+também satisfaz esse critério. Mantivemos a classificação
+como hipótese e contamos cada evento uma única vez.
+
+Os resultados estão disponíveis [por repetição](resultados/p5/lcarlos/eventos_p5.csv)
+e [por configuração](resultados/p5/lcarlos/resumo_eventos_p5.csv).
+A interpretação das medições está no [relatório da Parte 5](relatorio/parte5.md).
