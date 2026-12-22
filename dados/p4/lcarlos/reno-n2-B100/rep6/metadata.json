@@ -66,6 +66,8 @@
     1.0068359375
   ],
   "inicio_epoch": 1797599104.9841661,
+  "repeticao": 6,
+  "topologia": "haltere (dumbbell)",
   "data": "2026-12-18T10:07:51",
   "commit": "cf096c3ef4dbf361bc0ba8c014b9742ff6cd1d24"
 }

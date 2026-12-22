@@ -20,6 +20,12 @@ Usamos a topologia haltere do professor, com dois emissores, um receptor e um ga
 Preservamos as [seis rodadas](../dados/p4/lcarlos/reno-n2-B100/)
 realizadas durante o experimento.
 
+Na coleta original, o caminho registrado em `args.out` identificava
+a repetição. Após a coleta, acrescentamos aos seis arquivos
+`metadata.json` o campo `repeticao`, obtido desse caminho, e o campo
+`topologia`, definido pela configuração do `dumbbell.py`.
+Os valores medidos, os horários e o commit da coleta foram preservados.
+
 A rep1 foi mantida como piloto e excluída da análise estatística
 devido à ausência de registros que permitissem verificar a
 utilização da CPU durante o tráfego experimental.
@@ -285,6 +291,14 @@ de 250 ms, contada a partir da primeira reação do grupo.
 
 Dos 198 eventos identificados, 132 envolveram os dois fluxos
 e 66 envolveram apenas um dos fluxos.
+
+A contagem de fluxos distintos explica a diferença entre os 331 sinais
+e os 330 pares de evento e fluxo distinto (132 × 2 + 66). No evento 36 da rep5,
+o fluxo 1 apresentou duas reduções, em 141,5336 s e 141,7062 s.
+A separação de 172,6 ms ficou dentro da tolerância de 250 ms. O fluxo 2
+não reduziu a janela nesse grupo. Assim, os dois sinais formaram um
+único evento individual. O ciclo 36 foi excluído da questão 4.4
+por ausência de redução conjunta inicial.
 
 A rep4 apresentou a maior proporção de eventos sincronizados,
 resultado consistente com os períodos de proximidade entre as
