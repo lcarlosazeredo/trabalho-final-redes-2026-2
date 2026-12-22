@@ -1,0 +1,1889 @@
+========================================
+Parte 5 - Leis de escala janela x perda
+========================================
+Diretório atual: /home/lcarl/trabalho-final-redes-2026-2
+Algoritmo: reno
+Número de fluxos: 1
+RTT: 100 ms
+Capacidade: 50 Mb/s
+Buffer: 2000 pacotes
+Duração de cada rodada: 200 s
+Transiente: 20 s
+Intervalo de amostragem: 0.01 s
+Repetições por configuração: 5
+Total de experimentos: 20
+Diretório de saída: dados/p5/lcarlos
+Modo de execução: completo
+
+Configurações de perda:
+p = 2e-4 | --loss = 0.02%
+p = 1e-3 | --loss = 0.1%
+p = 5e-3 | --loss = 0.5%
+p = 2e-2 | --loss = 2%
+
+Verificando dependências...
+[OK] mn
+[OK] iperf3
+[OK] ovs-vsctl
+[OK] ovs-appctl
+[OK] mpstat
+[OK] tc
+[OK] ss
+[OK] ethtool
+[OK] git
+[OK] flock
+[OK] pgrep
+[OK] stdbuf
+[OK] modprobe
+[OK] sysctl
+
+Verificando ambiente Python...
+Python 3.12.3
+[OK] Bibliotecas Python disponíveis
+
+Verificando Open vSwitch...
+[OK] Open vSwitch disponível
+
+Verificando algoritmo de congestionamento...
+Algoritmos disponíveis: reno cubic scalable
+[OK] TCP reno disponível
+
+Verificando módulos do kernel...
+[OK] sch_netem disponível
+[OK] sch_htb disponível
+
+Verificando configuração das métricas TCP...
+tcp_no_metrics_save = 1
+[OK] Salvamento de métricas TCP desativado
+
+Verificando ambiente experimental...
+Kernel Linux:
+6.18.58.1-microsoft-standard-WSL2
+Tempo de atividade:
+ 13:40:43 up 4 days, 18:55,  1 user,  load average: 0.02, 0.04, 0.24
+
+Estado do relógio:
+               Local time: Tue 2026-12-22 13:40:43 -03
+           Universal time: Tue 2026-12-22 16:40:43 UTC
+                 RTC time: Tue 2026-12-22 16:40:44
+                Time zone: America/Sao_Paulo (-03, -0300)
+System clock synchronized: yes
+              NTP service: inactive
+          RTC in local TZ: no
+
+Ambiente WSL identificado
+systemd-timesyncd não está ativo
+Hyper-V timesync_implicit = Y
+
+Verificando execuções simultâneas...
+[OK] Nenhuma execução conflitante identificada
+
+========================================
+Verificações preliminares concluídas
+========================================
+
+Diretório da série: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx
+
+========================================
+Nova configuração experimental
+========================================
+Probabilidade de perda: 2e-4
+Perda percentual: 0.02%
+
+========================================
+Experimento 1 de 20
+Repetição 1 de 5
+========================================
+Diretório: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-4/rep1
+Registrando condições experimentais...
+[OK] Condições experimentais registradas
+Iniciando monitoramento da CPU...
+[OK] Monitoramento iniciado. PID: 1167198
+
+Iniciando experimento no Mininet...
+Probabilidade de perda: 2e-4
+Perda configurada no netem: 0.02%
+[   0.0s] fluxo 1 (reno, RTT 100.0 ms) iniciado
+ok: resultados em dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-4/rep1
+
+[OK] Experimento finalizado
+Encerrando monitoramento da CPU...
+[OK] Monitoramento encerrado
+
+Verificando arquivos da rodada...
+[OK] flow1.csv
+[OK] iperf_flow1.json
+[OK] metadata.json
+[OK] queue.csv
+[OK] cpu.txt
+[OK] uptime.txt
+[OK] relogio.txt
+Complementando metadados...
+[OK] Metadados complementados
+
+Validando dados experimentais...
+
+Parâmetros experimentais verificados
+Probabilidade de perda: 0.0002
+Perda percentual: 0.02%
+Perda configurada no tc: 0.02%
+
+flow1
+Amostras: 19957
+Início: 0.4053 s
+Fim: 200.6176 s
+Intervalo médio: 0.010033 s
+Maior intervalo: 0.197500 s
+Intervalos acima de 100 ms: 1
+Atenção: lacunas temporais detectadas
+
+fila
+Amostras: 19766
+Início: -0.9984 s
+Fim: 201.7294 s
+Intervalo médio: 0.010257 s
+Maior intervalo: 0.030900 s
+Intervalos acima de 100 ms: 0
+
+Resultados experimentais
+Amostras após o transiente: 17989
+Janela média: 97.478959 pacotes
+Janela mínima: 14 pacotes
+Janela máxima: 246 pacotes
+Vazão útil: 11.228008 Mb/s
+Utilização útil: 22.46%
+
+Verificação da CPU
+Início: 2026-12-22 13:40:51.821701-03:00
+Duração total: 200.0 s
+Início em segundos: 49251.8217
+
+Utilização da CPU - rep1
+CPU all: Amostras = 199 | Média = 18.16% | Máxima = 31.36%
+CPU 0: Amostras = 199 | Média = 17.90% | Máxima = 32.71%
+CPU 1: Amostras = 199 | Média = 18.33% | Máxima = 29.90%
+CPU 2: Amostras = 199 | Média = 18.15% | Máxima = 39.60%
+CPU 3: Amostras = 199 | Média = 18.12% | Máxima = 38.83%
+
+Resumo da validação experimental
+Probabilidade de perda: 0.0002
+Janela média: 97.478959 pacotes
+CPU média: 18.16%
+CPU máxima individual: 39.60%
+Vazão útil: 11.228008 Mb/s
+Utilização útil: 22.46%
+Commit: 9a4f5fed3b4315c0671bfaa750548f21e4b3760d
+[OK] Dados experimentais verificados
+
+Experimento 1 concluído com sucesso.
+Resultados em: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-4/rep1
+
+========================================
+Experimento 2 de 20
+Repetição 2 de 5
+========================================
+Diretório: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-4/rep2
+Registrando condições experimentais...
+[OK] Condições experimentais registradas
+Iniciando monitoramento da CPU...
+[OK] Monitoramento iniciado. PID: 1207519
+
+Iniciando experimento no Mininet...
+Probabilidade de perda: 2e-4
+Perda configurada no netem: 0.02%
+[   0.0s] fluxo 1 (reno, RTT 100.0 ms) iniciado
+ok: resultados em dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-4/rep2
+
+[OK] Experimento finalizado
+Encerrando monitoramento da CPU...
+[OK] Monitoramento encerrado
+
+Verificando arquivos da rodada...
+[OK] flow1.csv
+[OK] iperf_flow1.json
+[OK] metadata.json
+[OK] queue.csv
+[OK] cpu.txt
+[OK] uptime.txt
+[OK] relogio.txt
+Complementando metadados...
+[OK] Metadados complementados
+
+Validando dados experimentais...
+
+Parâmetros experimentais verificados
+Probabilidade de perda: 0.0002
+Perda percentual: 0.02%
+Perda configurada no tc: 0.02%
+
+flow1
+Amostras: 19970
+Início: 0.4050 s
+Fim: 200.6129 s
+Intervalo médio: 0.010026 s
+Maior intervalo: 0.491400 s
+Intervalos acima de 100 ms: 1
+Atenção: lacunas temporais detectadas
+
+fila
+Amostras: 19768
+Início: -0.9939 s
+Fim: 201.7102 s
+Intervalo médio: 0.010255 s
+Maior intervalo: 0.020300 s
+Intervalos acima de 100 ms: 0
+
+Resultados experimentais
+Amostras após o transiente: 17949
+Janela média: 82.936765 pacotes
+Janela mínima: 25 pacotes
+Janela máxima: 173 pacotes
+Vazão útil: 9.542903 Mb/s
+Utilização útil: 19.09%
+
+Verificação da CPU
+Início: 2026-12-22 13:44:23.801113-03:00
+Duração total: 200.0 s
+Início em segundos: 49463.8011
+
+Utilização da CPU - rep2
+CPU all: Amostras = 199 | Média = 17.93% | Máxima = 36.74%
+CPU 0: Amostras = 199 | Média = 18.09% | Máxima = 45.71%
+CPU 1: Amostras = 199 | Média = 17.42% | Máxima = 29.29%
+CPU 2: Amostras = 199 | Média = 18.19% | Máxima = 48.45%
+CPU 3: Amostras = 199 | Média = 17.92% | Máxima = 44.23%
+
+Resumo da validação experimental
+Probabilidade de perda: 0.0002
+Janela média: 82.936765 pacotes
+CPU média: 17.93%
+CPU máxima individual: 48.45%
+Vazão útil: 9.542903 Mb/s
+Utilização útil: 19.09%
+Commit: 9a4f5fed3b4315c0671bfaa750548f21e4b3760d
+[OK] Dados experimentais verificados
+
+Experimento 2 concluído com sucesso.
+Resultados em: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-4/rep2
+
+========================================
+Experimento 3 de 20
+Repetição 3 de 5
+========================================
+Diretório: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-4/rep3
+Registrando condições experimentais...
+[OK] Condições experimentais registradas
+Iniciando monitoramento da CPU...
+[OK] Monitoramento iniciado. PID: 1247854
+
+Iniciando experimento no Mininet...
+Probabilidade de perda: 2e-4
+Perda configurada no netem: 0.02%
+[   0.0s] fluxo 1 (reno, RTT 100.0 ms) iniciado
+ok: resultados em dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-4/rep3
+
+[OK] Experimento finalizado
+Encerrando monitoramento da CPU...
+[OK] Monitoramento encerrado
+
+Verificando arquivos da rodada...
+[OK] flow1.csv
+[OK] iperf_flow1.json
+[OK] metadata.json
+[OK] queue.csv
+[OK] cpu.txt
+[OK] uptime.txt
+[OK] relogio.txt
+Complementando metadados...
+[OK] Metadados complementados
+
+Validando dados experimentais...
+
+Parâmetros experimentais verificados
+Probabilidade de perda: 0.0002
+Perda percentual: 0.02%
+Perda configurada no tc: 0.02%
+
+flow1
+Amostras: 19997
+Início: 0.4119 s
+Fim: 200.6056 s
+Intervalo médio: 0.010012 s
+Maior intervalo: 0.022300 s
+Intervalos acima de 100 ms: 0
+
+fila
+Amostras: 19738
+Início: -0.9986 s
+Fim: 201.7223 s
+Intervalo médio: 0.010271 s
+Maior intervalo: 0.030300 s
+Intervalos acima de 100 ms: 0
+
+Resultados experimentais
+Amostras após o transiente: 17994
+Janela média: 87.817328 pacotes
+Janela mínima: 18 pacotes
+Janela máxima: 182 pacotes
+Vazão útil: 10.109786 Mb/s
+Utilização útil: 20.22%
+
+Verificação da CPU
+Início: 2026-12-22 13:47:54.137147-03:00
+Duração total: 200.0 s
+Início em segundos: 49674.1371
+
+Utilização da CPU - rep3
+CPU all: Amostras = 199 | Média = 18.02% | Máxima = 35.86%
+CPU 0: Amostras = 199 | Média = 17.99% | Máxima = 34.34%
+CPU 1: Amostras = 199 | Média = 18.00% | Máxima = 36.84%
+CPU 2: Amostras = 199 | Média = 17.69% | Máxima = 32.32%
+CPU 3: Amostras = 199 | Média = 18.27% | Máxima = 40.00%
+
+Resumo da validação experimental
+Probabilidade de perda: 0.0002
+Janela média: 87.817328 pacotes
+CPU média: 18.02%
+CPU máxima individual: 40.00%
+Vazão útil: 10.109786 Mb/s
+Utilização útil: 20.22%
+Commit: 9a4f5fed3b4315c0671bfaa750548f21e4b3760d
+[OK] Dados experimentais verificados
+
+Experimento 3 concluído com sucesso.
+Resultados em: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-4/rep3
+
+========================================
+Experimento 4 de 20
+Repetição 4 de 5
+========================================
+Diretório: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-4/rep4
+Registrando condições experimentais...
+[OK] Condições experimentais registradas
+Iniciando monitoramento da CPU...
+[OK] Monitoramento iniciado. PID: 1288204
+
+Iniciando experimento no Mininet...
+Probabilidade de perda: 2e-4
+Perda configurada no netem: 0.02%
+[   0.0s] fluxo 1 (reno, RTT 100.0 ms) iniciado
+ok: resultados em dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-4/rep4
+
+[OK] Experimento finalizado
+Encerrando monitoramento da CPU...
+[OK] Monitoramento encerrado
+
+Verificando arquivos da rodada...
+[OK] flow1.csv
+[OK] iperf_flow1.json
+[OK] metadata.json
+[OK] queue.csv
+[OK] cpu.txt
+[OK] uptime.txt
+[OK] relogio.txt
+Complementando metadados...
+[OK] Metadados complementados
+
+Validando dados experimentais...
+
+Parâmetros experimentais verificados
+Probabilidade de perda: 0.0002
+Perda percentual: 0.02%
+Perda configurada no tc: 0.02%
+
+flow1
+Amostras: 19890
+Início: 0.4054 s
+Fim: 200.6018 s
+Intervalo médio: 0.010066 s
+Maior intervalo: 0.825000 s
+Intervalos acima de 100 ms: 2
+Atenção: lacunas temporais detectadas
+
+fila
+Amostras: 19747
+Início: -0.9935 s
+Fim: 201.7237 s
+Intervalo médio: 0.010266 s
+Maior intervalo: 0.030300 s
+Intervalos acima de 100 ms: 0
+
+Resultados experimentais
+Amostras após o transiente: 17869
+Janela média: 97.452124 pacotes
+Janela mínima: 19 pacotes
+Janela máxima: 199 pacotes
+Vazão útil: 11.195391 Mb/s
+Utilização útil: 22.39%
+
+Verificação da CPU
+Início: 2026-12-22 13:51:24.720217-03:00
+Duração total: 200.0 s
+Início em segundos: 49884.7202
+
+Utilização da CPU - rep4
+CPU all: Amostras = 199 | Média = 18.65% | Máxima = 64.18%
+CPU 0: Amostras = 199 | Média = 18.54% | Máxima = 77.55%
+CPU 1: Amostras = 199 | Média = 19.24% | Máxima = 84.54%
+CPU 2: Amostras = 199 | Média = 18.50% | Máxima = 85.58%
+CPU 3: Amostras = 199 | Média = 18.23% | Máxima = 54.00%
+
+Resumo da validação experimental
+Probabilidade de perda: 0.0002
+Janela média: 97.452124 pacotes
+CPU média: 18.65%
+CPU máxima individual: 85.58%
+Vazão útil: 11.195391 Mb/s
+Utilização útil: 22.39%
+Commit: 9a4f5fed3b4315c0671bfaa750548f21e4b3760d
+[OK] Dados experimentais verificados
+
+Experimento 4 concluído com sucesso.
+Resultados em: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-4/rep4
+
+========================================
+Experimento 5 de 20
+Repetição 5 de 5
+========================================
+Diretório: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-4/rep5
+Registrando condições experimentais...
+[OK] Condições experimentais registradas
+Iniciando monitoramento da CPU...
+[OK] Monitoramento iniciado. PID: 1328468
+
+Iniciando experimento no Mininet...
+Probabilidade de perda: 2e-4
+Perda configurada no netem: 0.02%
+[   0.0s] fluxo 1 (reno, RTT 100.0 ms) iniciado
+ok: resultados em dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-4/rep5
+
+[OK] Experimento finalizado
+Encerrando monitoramento da CPU...
+[OK] Monitoramento encerrado
+
+Verificando arquivos da rodada...
+[OK] flow1.csv
+[OK] iperf_flow1.json
+[OK] metadata.json
+[OK] queue.csv
+[OK] cpu.txt
+[OK] uptime.txt
+[OK] relogio.txt
+Complementando metadados...
+[OK] Metadados complementados
+
+Validando dados experimentais...
+
+Parâmetros experimentais verificados
+Probabilidade de perda: 0.0002
+Perda percentual: 0.02%
+Perda configurada no tc: 0.02%
+
+flow1
+Amostras: 20005
+Início: 0.4042 s
+Fim: 200.6243 s
+Intervalo médio: 0.010009 s
+Maior intervalo: 0.181800 s
+Intervalos acima de 100 ms: 1
+Atenção: lacunas temporais detectadas
+
+fila
+Amostras: 19755
+Início: -0.9914 s
+Fim: 201.7264 s
+Intervalo médio: 0.010262 s
+Maior intervalo: 0.020400 s
+Intervalos acima de 100 ms: 0
+
+Resultados experimentais
+Amostras após o transiente: 17982
+Janela média: 83.139751 pacotes
+Janela mínima: 18 pacotes
+Janela máxima: 198 pacotes
+Vazão útil: 9.576690 Mb/s
+Utilização útil: 19.15%
+
+Verificação da CPU
+Início: 2026-12-22 13:54:55.117892-03:00
+Duração total: 200.0 s
+Início em segundos: 50095.1179
+
+Utilização da CPU - rep5
+CPU all: Amostras = 199 | Média = 18.54% | Máxima = 61.00%
+CPU 0: Amostras = 199 | Média = 18.66% | Máxima = 97.14%
+CPU 1: Amostras = 199 | Média = 18.56% | Máxima = 44.79%
+CPU 2: Amostras = 199 | Média = 18.66% | Máxima = 97.92%
+CPU 3: Amostras = 199 | Média = 18.18% | Máxima = 30.00%
+
+Resumo da validação experimental
+Probabilidade de perda: 0.0002
+Janela média: 83.139751 pacotes
+CPU média: 18.54%
+CPU máxima individual: 97.92%
+Vazão útil: 9.576690 Mb/s
+Utilização útil: 19.15%
+Commit: 9a4f5fed3b4315c0671bfaa750548f21e4b3760d
+[OK] Dados experimentais verificados
+
+Experimento 5 concluído com sucesso.
+Resultados em: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-4/rep5
+
+========================================
+Nova configuração experimental
+========================================
+Probabilidade de perda: 1e-3
+Perda percentual: 0.1%
+
+========================================
+Experimento 6 de 20
+Repetição 1 de 5
+========================================
+Diretório: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p1e-3/rep1
+Registrando condições experimentais...
+[OK] Condições experimentais registradas
+Iniciando monitoramento da CPU...
+[OK] Monitoramento iniciado. PID: 1368841
+
+Iniciando experimento no Mininet...
+Probabilidade de perda: 1e-3
+Perda configurada no netem: 0.1%
+[   0.0s] fluxo 1 (reno, RTT 100.0 ms) iniciado
+ok: resultados em dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p1e-3/rep1
+
+[OK] Experimento finalizado
+Encerrando monitoramento da CPU...
+[OK] Monitoramento encerrado
+
+Verificando arquivos da rodada...
+[OK] flow1.csv
+[OK] iperf_flow1.json
+[OK] metadata.json
+[OK] queue.csv
+[OK] cpu.txt
+[OK] uptime.txt
+[OK] relogio.txt
+Complementando metadados...
+[OK] Metadados complementados
+
+Validando dados experimentais...
+
+Parâmetros experimentais verificados
+Probabilidade de perda: 0.001
+Perda percentual: 0.1%
+Perda configurada no tc: 0.1%
+
+flow1
+Amostras: 20019
+Início: 0.4054 s
+Fim: 200.6068 s
+Intervalo médio: 0.010001 s
+Maior intervalo: 0.013600 s
+Intervalos acima de 100 ms: 0
+
+fila
+Amostras: 19745
+Início: -0.9935 s
+Fim: 201.7179 s
+Intervalo médio: 0.010267 s
+Maior intervalo: 0.016900 s
+Intervalos acima de 100 ms: 0
+
+Resultados experimentais
+Amostras após o transiente: 17999
+Janela média: 41.441858 pacotes
+Janela mínima: 7 pacotes
+Janela máxima: 94 pacotes
+Vazão útil: 4.755638 Mb/s
+Utilização útil: 9.51%
+
+Verificação da CPU
+Início: 2026-12-22 13:58:25.512583-03:00
+Duração total: 200.0 s
+Início em segundos: 50305.5126
+
+Utilização da CPU - rep1
+CPU all: Amostras = 199 | Média = 16.53% | Máxima = 22.53%
+CPU 0: Amostras = 199 | Média = 16.33% | Máxima = 25.25%
+CPU 1: Amostras = 199 | Média = 16.50% | Máxima = 26.47%
+CPU 2: Amostras = 199 | Média = 16.47% | Máxima = 24.75%
+CPU 3: Amostras = 199 | Média = 16.72% | Máxima = 27.18%
+
+Resumo da validação experimental
+Probabilidade de perda: 0.001
+Janela média: 41.441858 pacotes
+CPU média: 16.53%
+CPU máxima individual: 27.18%
+Vazão útil: 4.755638 Mb/s
+Utilização útil: 9.51%
+Commit: 9a4f5fed3b4315c0671bfaa750548f21e4b3760d
+[OK] Dados experimentais verificados
+
+Experimento 6 concluído com sucesso.
+Resultados em: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p1e-3/rep1
+
+========================================
+Experimento 7 de 20
+Repetição 2 de 5
+========================================
+Diretório: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p1e-3/rep2
+Registrando condições experimentais...
+[OK] Condições experimentais registradas
+Iniciando monitoramento da CPU...
+[OK] Monitoramento iniciado. PID: 1409199
+
+Iniciando experimento no Mininet...
+Probabilidade de perda: 1e-3
+Perda configurada no netem: 0.1%
+[   0.0s] fluxo 1 (reno, RTT 100.0 ms) iniciado
+ok: resultados em dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p1e-3/rep2
+
+[OK] Experimento finalizado
+Encerrando monitoramento da CPU...
+[OK] Monitoramento encerrado
+
+Verificando arquivos da rodada...
+[OK] flow1.csv
+[OK] iperf_flow1.json
+[OK] metadata.json
+[OK] queue.csv
+[OK] cpu.txt
+[OK] uptime.txt
+[OK] relogio.txt
+Complementando metadados...
+[OK] Metadados complementados
+
+Validando dados experimentais...
+
+Parâmetros experimentais verificados
+Probabilidade de perda: 0.001
+Perda percentual: 0.1%
+Perda configurada no tc: 0.1%
+
+flow1
+Amostras: 19871
+Início: 0.4059 s
+Fim: 200.6353 s
+Intervalo médio: 0.010077 s
+Maior intervalo: 0.815400 s
+Intervalos acima de 100 ms: 3
+Atenção: lacunas temporais detectadas
+
+fila
+Amostras: 19634
+Início: -0.9924 s
+Fim: 201.7182 s
+Intervalo médio: 0.010325 s
+Maior intervalo: 0.534500 s
+Intervalos acima de 100 ms: 3
+Atenção: lacunas temporais detectadas
+
+Resultados experimentais
+Amostras após o transiente: 17847
+Janela média: 41.676360 pacotes
+Janela mínima: 8 pacotes
+Janela máxima: 137 pacotes
+Vazão útil: 4.752318 Mb/s
+Utilização útil: 9.50%
+
+Verificação da CPU
+Início: 2026-12-22 14:01:55.891566-03:00
+Duração total: 200.0 s
+Início em segundos: 50515.8916
+
+Utilização da CPU - rep2
+CPU all: Amostras = 199 | Média = 17.92% | Máxima = 53.88%
+CPU 0: Amostras = 199 | Média = 18.71% | Máxima = 88.89%
+CPU 1: Amostras = 199 | Média = 18.06% | Máxima = 90.38%
+CPU 2: Amostras = 199 | Média = 16.81% | Máxima = 28.28%
+CPU 3: Amostras = 199 | Média = 18.01% | Máxima = 68.04%
+
+Resumo da validação experimental
+Probabilidade de perda: 0.001
+Janela média: 41.676360 pacotes
+CPU média: 17.92%
+CPU máxima individual: 90.38%
+Vazão útil: 4.752318 Mb/s
+Utilização útil: 9.50%
+Commit: 9a4f5fed3b4315c0671bfaa750548f21e4b3760d
+[OK] Dados experimentais verificados
+
+Experimento 7 concluído com sucesso.
+Resultados em: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p1e-3/rep2
+
+========================================
+Experimento 8 de 20
+Repetição 3 de 5
+========================================
+Diretório: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p1e-3/rep3
+Registrando condições experimentais...
+[OK] Condições experimentais registradas
+Iniciando monitoramento da CPU...
+[OK] Monitoramento iniciado. PID: 1449319
+
+Iniciando experimento no Mininet...
+Probabilidade de perda: 1e-3
+Perda configurada no netem: 0.1%
+[   0.0s] fluxo 1 (reno, RTT 100.0 ms) iniciado
+ok: resultados em dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p1e-3/rep3
+
+[OK] Experimento finalizado
+Encerrando monitoramento da CPU...
+[OK] Monitoramento encerrado
+
+Verificando arquivos da rodada...
+[OK] flow1.csv
+[OK] iperf_flow1.json
+[OK] metadata.json
+[OK] queue.csv
+[OK] cpu.txt
+[OK] uptime.txt
+[OK] relogio.txt
+Complementando metadados...
+[OK] Metadados complementados
+
+Validando dados experimentais...
+
+Parâmetros experimentais verificados
+Probabilidade de perda: 0.001
+Perda percentual: 0.1%
+Perda configurada no tc: 0.1%
+
+flow1
+Amostras: 19902
+Início: 0.4072 s
+Fim: 200.6021 s
+Intervalo médio: 0.010060 s
+Maior intervalo: 0.609500 s
+Intervalos acima de 100 ms: 3
+Atenção: lacunas temporais detectadas
+
+fila
+Amostras: 19645
+Início: -0.9912 s
+Fim: 201.7228 s
+Intervalo médio: 0.010319 s
+Maior intervalo: 0.537400 s
+Intervalos acima de 100 ms: 2
+Atenção: lacunas temporais detectadas
+
+Resultados experimentais
+Amostras após o transiente: 17881
+Janela média: 39.581847 pacotes
+Janela mínima: 9 pacotes
+Janela máxima: 106 pacotes
+Vazão útil: 4.538403 Mb/s
+Utilização útil: 9.08%
+
+Verificação da CPU
+Início: 2026-12-22 14:05:26.412731-03:00
+Duração total: 200.0 s
+Início em segundos: 50726.4127
+
+Utilização da CPU - rep3
+CPU all: Amostras = 198 | Média = 18.00% | Máxima = 66.83%
+CPU 0: Amostras = 198 | Média = 18.58% | Máxima = 95.92%
+CPU 1: Amostras = 198 | Média = 17.82% | Máxima = 74.49%
+CPU 2: Amostras = 198 | Média = 17.61% | Máxima = 96.26%
+CPU 3: Amostras = 198 | Média = 17.83% | Máxima = 74.53%
+Atenção: lacunas no monitoramento da CPU all
+Atenção: lacunas no monitoramento da CPU 0
+Atenção: lacunas no monitoramento da CPU 1
+Atenção: lacunas no monitoramento da CPU 2
+Atenção: lacunas no monitoramento da CPU 3
+
+Resumo da validação experimental
+Probabilidade de perda: 0.001
+Janela média: 39.581847 pacotes
+CPU média: 18.00%
+CPU máxima individual: 96.26%
+Vazão útil: 4.538403 Mb/s
+Utilização útil: 9.08%
+Commit: 9a4f5fed3b4315c0671bfaa750548f21e4b3760d
+[OK] Dados experimentais verificados
+
+Experimento 8 concluído com sucesso.
+Resultados em: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p1e-3/rep3
+
+========================================
+Experimento 9 de 20
+Repetição 4 de 5
+========================================
+Diretório: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p1e-3/rep4
+Registrando condições experimentais...
+[OK] Condições experimentais registradas
+Iniciando monitoramento da CPU...
+[OK] Monitoramento iniciado. PID: 1489482
+
+Iniciando experimento no Mininet...
+Probabilidade de perda: 1e-3
+Perda configurada no netem: 0.1%
+[   0.0s] fluxo 1 (reno, RTT 100.0 ms) iniciado
+ok: resultados em dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p1e-3/rep4
+
+[OK] Experimento finalizado
+Encerrando monitoramento da CPU...
+[OK] Monitoramento encerrado
+
+Verificando arquivos da rodada...
+[OK] flow1.csv
+[OK] iperf_flow1.json
+[OK] metadata.json
+[OK] queue.csv
+[OK] cpu.txt
+[OK] uptime.txt
+[OK] relogio.txt
+Complementando metadados...
+[OK] Metadados complementados
+
+Validando dados experimentais...
+
+Parâmetros experimentais verificados
+Probabilidade de perda: 0.001
+Perda percentual: 0.1%
+Perda configurada no tc: 0.1%
+
+flow1
+Amostras: 20003
+Início: 0.4035 s
+Fim: 200.6241 s
+Intervalo médio: 0.010010 s
+Maior intervalo: 0.044200 s
+Intervalos acima de 100 ms: 0
+
+fila
+Amostras: 19735
+Início: -0.9922 s
+Fim: 201.7241 s
+Intervalo médio: 0.010272 s
+Maior intervalo: 0.034300 s
+Intervalos acima de 100 ms: 0
+
+Resultados experimentais
+Amostras após o transiente: 17980
+Janela média: 36.163849 pacotes
+Janela mínima: 9 pacotes
+Janela máxima: 99 pacotes
+Vazão útil: 4.141043 Mb/s
+Utilização útil: 8.28%
+
+Verificação da CPU
+Início: 2026-12-22 14:08:56.735048-03:00
+Duração total: 200.0 s
+Início em segundos: 50936.7350
+
+Utilização da CPU - rep4
+CPU all: Amostras = 199 | Média = 17.16% | Máxima = 29.72%
+CPU 0: Amostras = 199 | Média = 17.09% | Máxima = 35.29%
+CPU 1: Amostras = 199 | Média = 17.45% | Máxima = 33.33%
+CPU 2: Amostras = 199 | Média = 16.89% | Máxima = 29.91%
+CPU 3: Amostras = 199 | Média = 17.02% | Máxima = 33.98%
+
+Resumo da validação experimental
+Probabilidade de perda: 0.001
+Janela média: 36.163849 pacotes
+CPU média: 17.16%
+CPU máxima individual: 35.29%
+Vazão útil: 4.141043 Mb/s
+Utilização útil: 8.28%
+Commit: 9a4f5fed3b4315c0671bfaa750548f21e4b3760d
+[OK] Dados experimentais verificados
+
+Experimento 9 concluído com sucesso.
+Resultados em: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p1e-3/rep4
+
+========================================
+Experimento 10 de 20
+Repetição 5 de 5
+========================================
+Diretório: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p1e-3/rep5
+Registrando condições experimentais...
+[OK] Condições experimentais registradas
+Iniciando monitoramento da CPU...
+[OK] Monitoramento iniciado. PID: 1529827
+
+Iniciando experimento no Mininet...
+Probabilidade de perda: 1e-3
+Perda configurada no netem: 0.1%
+[   0.0s] fluxo 1 (reno, RTT 100.0 ms) iniciado
+ok: resultados em dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p1e-3/rep5
+
+[OK] Experimento finalizado
+Encerrando monitoramento da CPU...
+[OK] Monitoramento encerrado
+
+Verificando arquivos da rodada...
+[OK] flow1.csv
+[OK] iperf_flow1.json
+[OK] metadata.json
+[OK] queue.csv
+[OK] cpu.txt
+[OK] uptime.txt
+[OK] relogio.txt
+Complementando metadados...
+[OK] Metadados complementados
+
+Validando dados experimentais...
+
+Parâmetros experimentais verificados
+Probabilidade de perda: 0.001
+Perda percentual: 0.1%
+Perda configurada no tc: 0.1%
+
+flow1
+Amostras: 19993
+Início: 0.4128 s
+Fim: 200.5993 s
+Intervalo médio: 0.010013 s
+Maior intervalo: 0.169300 s
+Intervalos acima de 100 ms: 1
+Atenção: lacunas temporais detectadas
+
+fila
+Amostras: 19724
+Início: -0.9925 s
+Fim: 201.7179 s
+Intervalo médio: 0.010278 s
+Maior intervalo: 0.021600 s
+Intervalos acima de 100 ms: 0
+
+Resultados experimentais
+Amostras após o transiente: 17974
+Janela média: 37.993157 pacotes
+Janela mínima: 6 pacotes
+Janela máxima: 91 pacotes
+Vazão útil: 4.354186 Mb/s
+Utilização útil: 8.71%
+
+Verificação da CPU
+Início: 2026-12-22 14:12:27.090958-03:00
+Duração total: 200.0 s
+Início em segundos: 51147.0910
+
+Utilização da CPU - rep5
+CPU all: Amostras = 199 | Média = 16.68% | Máxima = 37.11%
+CPU 0: Amostras = 199 | Média = 16.69% | Máxima = 43.14%
+CPU 1: Amostras = 199 | Média = 16.89% | Máxima = 39.39%
+CPU 2: Amostras = 199 | Média = 16.55% | Máxima = 40.62%
+CPU 3: Amostras = 199 | Média = 16.46% | Máxima = 38.54%
+
+Resumo da validação experimental
+Probabilidade de perda: 0.001
+Janela média: 37.993157 pacotes
+CPU média: 16.68%
+CPU máxima individual: 43.14%
+Vazão útil: 4.354186 Mb/s
+Utilização útil: 8.71%
+Commit: 9a4f5fed3b4315c0671bfaa750548f21e4b3760d
+[OK] Dados experimentais verificados
+
+Experimento 10 concluído com sucesso.
+Resultados em: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p1e-3/rep5
+
+========================================
+Nova configuração experimental
+========================================
+Probabilidade de perda: 5e-3
+Perda percentual: 0.5%
+
+========================================
+Experimento 11 de 20
+Repetição 1 de 5
+========================================
+Diretório: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p5e-3/rep1
+Registrando condições experimentais...
+[OK] Condições experimentais registradas
+Iniciando monitoramento da CPU...
+[OK] Monitoramento iniciado. PID: 1570168
+
+Iniciando experimento no Mininet...
+Probabilidade de perda: 5e-3
+Perda configurada no netem: 0.5%
+[   0.0s] fluxo 1 (reno, RTT 100.0 ms) iniciado
+ok: resultados em dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p5e-3/rep1
+
+[OK] Experimento finalizado
+Encerrando monitoramento da CPU...
+[OK] Monitoramento encerrado
+
+Verificando arquivos da rodada...
+[OK] flow1.csv
+[OK] iperf_flow1.json
+[OK] metadata.json
+[OK] queue.csv
+[OK] cpu.txt
+[OK] uptime.txt
+[OK] relogio.txt
+Complementando metadados...
+[OK] Metadados complementados
+
+Validando dados experimentais...
+
+Parâmetros experimentais verificados
+Probabilidade de perda: 0.005
+Perda percentual: 0.5%
+Perda configurada no tc: 0.5%
+
+flow1
+Amostras: 19864
+Início: 0.4140 s
+Fim: 200.6025 s
+Intervalo médio: 0.010078 s
+Maior intervalo: 0.699800 s
+Intervalos acima de 100 ms: 3
+Atenção: lacunas temporais detectadas
+
+fila
+Amostras: 19661
+Início: -0.9925 s
+Fim: 201.7292 s
+Intervalo médio: 0.010311 s
+Maior intervalo: 0.707400 s
+Intervalos acima de 100 ms: 1
+Atenção: lacunas temporais detectadas
+
+Resultados experimentais
+Amostras após o transiente: 17844
+Janela média: 18.019390 pacotes
+Janela mínima: 3 pacotes
+Janela máxima: 44 pacotes
+Vazão útil: 2.042457 Mb/s
+Utilização útil: 4.08%
+
+Verificação da CPU
+Início: 2026-12-22 14:15:57.524154-03:00
+Duração total: 200.0 s
+Início em segundos: 51357.5242
+
+Utilização da CPU - rep1
+CPU all: Amostras = 199 | Média = 17.12% | Máxima = 40.54%
+CPU 0: Amostras = 199 | Média = 17.49% | Máxima = 67.62%
+CPU 1: Amostras = 199 | Média = 17.29% | Máxima = 66.00%
+CPU 2: Amostras = 199 | Média = 16.74% | Máxima = 26.36%
+CPU 3: Amostras = 199 | Média = 16.76% | Máxima = 40.20%
+
+Resumo da validação experimental
+Probabilidade de perda: 0.005
+Janela média: 18.019390 pacotes
+CPU média: 17.12%
+CPU máxima individual: 67.62%
+Vazão útil: 2.042457 Mb/s
+Utilização útil: 4.08%
+Commit: 9a4f5fed3b4315c0671bfaa750548f21e4b3760d
+[OK] Dados experimentais verificados
+
+Experimento 11 concluído com sucesso.
+Resultados em: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p5e-3/rep1
+
+========================================
+Experimento 12 de 20
+Repetição 2 de 5
+========================================
+Diretório: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p5e-3/rep2
+Registrando condições experimentais...
+[OK] Condições experimentais registradas
+Iniciando monitoramento da CPU...
+[OK] Monitoramento iniciado. PID: 1610312
+
+Iniciando experimento no Mininet...
+Probabilidade de perda: 5e-3
+Perda configurada no netem: 0.5%
+[   0.0s] fluxo 1 (reno, RTT 100.0 ms) iniciado
+ok: resultados em dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p5e-3/rep2
+
+[OK] Experimento finalizado
+Encerrando monitoramento da CPU...
+[OK] Monitoramento encerrado
+
+Verificando arquivos da rodada...
+[OK] flow1.csv
+[OK] iperf_flow1.json
+[OK] metadata.json
+[OK] queue.csv
+[OK] cpu.txt
+[OK] uptime.txt
+[OK] relogio.txt
+Complementando metadados...
+[OK] Metadados complementados
+
+Validando dados experimentais...
+
+Parâmetros experimentais verificados
+Probabilidade de perda: 0.005
+Perda percentual: 0.5%
+Perda configurada no tc: 0.5%
+
+flow1
+Amostras: 19981
+Início: 0.4090 s
+Fim: 200.6227 s
+Intervalo médio: 0.010021 s
+Maior intervalo: 0.022900 s
+Intervalos acima de 100 ms: 0
+
+fila
+Amostras: 19758
+Início: -0.9927 s
+Fim: 201.7230 s
+Intervalo médio: 0.010260 s
+Maior intervalo: 0.026200 s
+Intervalos acima de 100 ms: 0
+
+Resultados experimentais
+Amostras após o transiente: 17966
+Janela média: 17.789269 pacotes
+Janela mínima: 3 pacotes
+Janela máxima: 50 pacotes
+Vazão útil: 2.017225 Mb/s
+Utilização útil: 4.03%
+
+Verificação da CPU
+Início: 2026-12-22 14:19:28.140932-03:00
+Duração total: 200.0 s
+Início em segundos: 51568.1409
+
+Utilização da CPU - rep2
+CPU all: Amostras = 199 | Média = 17.75% | Máxima = 28.61%
+CPU 0: Amostras = 199 | Média = 17.42% | Máxima = 33.33%
+CPU 1: Amostras = 199 | Média = 17.57% | Máxima = 32.00%
+CPU 2: Amostras = 199 | Média = 17.55% | Máxima = 32.35%
+CPU 3: Amostras = 199 | Média = 18.32% | Máxima = 35.29%
+
+Resumo da validação experimental
+Probabilidade de perda: 0.005
+Janela média: 17.789269 pacotes
+CPU média: 17.75%
+CPU máxima individual: 35.29%
+Vazão útil: 2.017225 Mb/s
+Utilização útil: 4.03%
+Commit: 9a4f5fed3b4315c0671bfaa750548f21e4b3760d
+[OK] Dados experimentais verificados
+
+Experimento 12 concluído com sucesso.
+Resultados em: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p5e-3/rep2
+
+========================================
+Experimento 13 de 20
+Repetição 3 de 5
+========================================
+Diretório: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p5e-3/rep3
+Registrando condições experimentais...
+[OK] Condições experimentais registradas
+Iniciando monitoramento da CPU...
+[OK] Monitoramento iniciado. PID: 1650663
+
+Iniciando experimento no Mininet...
+Probabilidade de perda: 5e-3
+Perda configurada no netem: 0.5%
+[   0.0s] fluxo 1 (reno, RTT 100.0 ms) iniciado
+ok: resultados em dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p5e-3/rep3
+
+[OK] Experimento finalizado
+Encerrando monitoramento da CPU...
+[OK] Monitoramento encerrado
+
+Verificando arquivos da rodada...
+[OK] flow1.csv
+[OK] iperf_flow1.json
+[OK] metadata.json
+[OK] queue.csv
+[OK] cpu.txt
+[OK] uptime.txt
+[OK] relogio.txt
+Complementando metadados...
+[OK] Metadados complementados
+
+Validando dados experimentais...
+
+Parâmetros experimentais verificados
+Probabilidade de perda: 0.005
+Perda percentual: 0.5%
+Perda configurada no tc: 0.5%
+
+flow1
+Amostras: 19975
+Início: 0.4033 s
+Fim: 200.6197 s
+Intervalo médio: 0.010024 s
+Maior intervalo: 0.397500 s
+Intervalos acima de 100 ms: 1
+Atenção: lacunas temporais detectadas
+
+fila
+Amostras: 19730
+Início: -0.9932 s
+Fim: 201.7219 s
+Intervalo médio: 0.010275 s
+Maior intervalo: 0.022300 s
+Intervalos acima de 100 ms: 0
+
+Resultados experimentais
+Amostras após o transiente: 17953
+Janela média: 16.940957 pacotes
+Janela mínima: 2 pacotes
+Janela máxima: 46 pacotes
+Vazão útil: 1.911142 Mb/s
+Utilização útil: 3.82%
+
+Verificação da CPU
+Início: 2026-12-22 14:22:58.521794-03:00
+Duração total: 200.0 s
+Início em segundos: 51778.5218
+
+Utilização da CPU - rep3
+CPU all: Amostras = 199 | Média = 18.15% | Máxima = 33.91%
+CPU 0: Amostras = 199 | Média = 17.96% | Máxima = 35.51%
+CPU 1: Amostras = 199 | Média = 18.15% | Máxima = 39.00%
+CPU 2: Amostras = 199 | Média = 18.11% | Máxima = 50.51%
+CPU 3: Amostras = 199 | Média = 18.25% | Máxima = 34.34%
+
+Resumo da validação experimental
+Probabilidade de perda: 0.005
+Janela média: 16.940957 pacotes
+CPU média: 18.15%
+CPU máxima individual: 50.51%
+Vazão útil: 1.911142 Mb/s
+Utilização útil: 3.82%
+Commit: 9a4f5fed3b4315c0671bfaa750548f21e4b3760d
+[OK] Dados experimentais verificados
+
+Experimento 13 concluído com sucesso.
+Resultados em: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p5e-3/rep3
+
+========================================
+Experimento 14 de 20
+Repetição 4 de 5
+========================================
+Diretório: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p5e-3/rep4
+Registrando condições experimentais...
+[OK] Condições experimentais registradas
+Iniciando monitoramento da CPU...
+[OK] Monitoramento iniciado. PID: 1691009
+
+Iniciando experimento no Mininet...
+Probabilidade de perda: 5e-3
+Perda configurada no netem: 0.5%
+[   0.0s] fluxo 1 (reno, RTT 100.0 ms) iniciado
+ok: resultados em dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p5e-3/rep4
+
+[OK] Experimento finalizado
+Encerrando monitoramento da CPU...
+[OK] Monitoramento encerrado
+
+Verificando arquivos da rodada...
+[OK] flow1.csv
+[OK] iperf_flow1.json
+[OK] metadata.json
+[OK] queue.csv
+[OK] cpu.txt
+[OK] uptime.txt
+[OK] relogio.txt
+Complementando metadados...
+[OK] Metadados complementados
+
+Validando dados experimentais...
+
+Parâmetros experimentais verificados
+Probabilidade de perda: 0.005
+Perda percentual: 0.5%
+Perda configurada no tc: 0.5%
+
+flow1
+Amostras: 19985
+Início: 0.4148 s
+Fim: 200.6303 s
+Intervalo médio: 0.010019 s
+Maior intervalo: 0.347700 s
+Intervalos acima de 100 ms: 1
+Atenção: lacunas temporais detectadas
+
+fila
+Amostras: 19651
+Início: -0.9965 s
+Fim: 201.7287 s
+Intervalo médio: 0.010317 s
+Maior intervalo: 0.610100 s
+Intervalos acima de 100 ms: 2
+Atenção: lacunas temporais detectadas
+
+Resultados experimentais
+Amostras após o transiente: 17962
+Janela média: 18.371618 pacotes
+Janela mínima: 3 pacotes
+Janela máxima: 43 pacotes
+Vazão útil: 2.081338 Mb/s
+Utilização útil: 4.16%
+
+Verificação da CPU
+Início: 2026-12-22 14:26:28.981561-03:00
+Duração total: 200.0 s
+Início em segundos: 51988.9816
+
+Utilização da CPU - rep4
+CPU all: Amostras = 199 | Média = 16.61% | Máxima = 34.75%
+CPU 0: Amostras = 199 | Média = 16.42% | Máxima = 36.08%
+CPU 1: Amostras = 199 | Média = 16.59% | Máxima = 34.00%
+CPU 2: Amostras = 199 | Média = 16.41% | Máxima = 46.15%
+CPU 3: Amostras = 199 | Média = 16.89% | Máxima = 46.08%
+
+Resumo da validação experimental
+Probabilidade de perda: 0.005
+Janela média: 18.371618 pacotes
+CPU média: 16.61%
+CPU máxima individual: 46.15%
+Vazão útil: 2.081338 Mb/s
+Utilização útil: 4.16%
+Commit: 9a4f5fed3b4315c0671bfaa750548f21e4b3760d
+[OK] Dados experimentais verificados
+
+Experimento 14 concluído com sucesso.
+Resultados em: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p5e-3/rep4
+
+========================================
+Experimento 15 de 20
+Repetição 5 de 5
+========================================
+Diretório: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p5e-3/rep5
+Registrando condições experimentais...
+[OK] Condições experimentais registradas
+Iniciando monitoramento da CPU...
+[OK] Monitoramento iniciado. PID: 1731266
+
+Iniciando experimento no Mininet...
+Probabilidade de perda: 5e-3
+Perda configurada no netem: 0.5%
+[   0.0s] fluxo 1 (reno, RTT 100.0 ms) iniciado
+ok: resultados em dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p5e-3/rep5
+
+[OK] Experimento finalizado
+Encerrando monitoramento da CPU...
+[OK] Monitoramento encerrado
+
+Verificando arquivos da rodada...
+[OK] flow1.csv
+[OK] iperf_flow1.json
+[OK] metadata.json
+[OK] queue.csv
+[OK] cpu.txt
+[OK] uptime.txt
+[OK] relogio.txt
+Complementando metadados...
+[OK] Metadados complementados
+
+Validando dados experimentais...
+
+Parâmetros experimentais verificados
+Probabilidade de perda: 0.005
+Perda percentual: 0.5%
+Perda configurada no tc: 0.5%
+
+flow1
+Amostras: 19939
+Início: 0.4047 s
+Fim: 200.6050 s
+Intervalo médio: 0.010041 s
+Maior intervalo: 0.773800 s
+Intervalos acima de 100 ms: 1
+Atenção: lacunas temporais detectadas
+
+fila
+Amostras: 19640
+Início: -0.9975 s
+Fim: 201.7198 s
+Intervalo médio: 0.010322 s
+Maior intervalo: 0.943200 s
+Intervalos acima de 100 ms: 1
+Atenção: lacunas temporais detectadas
+
+Resultados experimentais
+Amostras após o transiente: 17995
+Janela média: 17.657905 pacotes
+Janela mínima: 3 pacotes
+Janela máxima: 48 pacotes
+Vazão útil: 2.002348 Mb/s
+Utilização útil: 4.00%
+
+Verificação da CPU
+Início: 2026-12-22 14:29:59.390985-03:00
+Duração total: 200.0 s
+Início em segundos: 52199.3910
+
+Utilização da CPU - rep5
+CPU all: Amostras = 199 | Média = 17.30% | Máxima = 64.03%
+CPU 0: Amostras = 199 | Média = 17.05% | Máxima = 32.29%
+CPU 1: Amostras = 199 | Média = 17.21% | Máxima = 74.76%
+CPU 2: Amostras = 199 | Média = 17.53% | Máxima = 73.40%
+CPU 3: Amostras = 199 | Média = 17.26% | Máxima = 74.75%
+
+Resumo da validação experimental
+Probabilidade de perda: 0.005
+Janela média: 17.657905 pacotes
+CPU média: 17.30%
+CPU máxima individual: 74.76%
+Vazão útil: 2.002348 Mb/s
+Utilização útil: 4.00%
+Commit: 9a4f5fed3b4315c0671bfaa750548f21e4b3760d
+[OK] Dados experimentais verificados
+
+Experimento 15 concluído com sucesso.
+Resultados em: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p5e-3/rep5
+
+========================================
+Nova configuração experimental
+========================================
+Probabilidade de perda: 2e-2
+Perda percentual: 2%
+
+========================================
+Experimento 16 de 20
+Repetição 1 de 5
+========================================
+Diretório: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-2/rep1
+Registrando condições experimentais...
+[OK] Condições experimentais registradas
+Iniciando monitoramento da CPU...
+[OK] Monitoramento iniciado. PID: 1771478
+
+Iniciando experimento no Mininet...
+Probabilidade de perda: 2e-2
+Perda configurada no netem: 2%
+[   0.0s] fluxo 1 (reno, RTT 100.0 ms) iniciado
+ok: resultados em dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-2/rep1
+
+[OK] Experimento finalizado
+Encerrando monitoramento da CPU...
+[OK] Monitoramento encerrado
+
+Verificando arquivos da rodada...
+[OK] flow1.csv
+[OK] iperf_flow1.json
+[OK] metadata.json
+[OK] queue.csv
+[OK] cpu.txt
+[OK] uptime.txt
+[OK] relogio.txt
+Complementando metadados...
+[OK] Metadados complementados
+
+Validando dados experimentais...
+
+Parâmetros experimentais verificados
+Probabilidade de perda: 0.02
+Perda percentual: 2.0%
+Perda configurada no tc: 2.0%
+
+flow1
+Amostras: 20021
+Início: 0.4045 s
+Fim: 200.6223 s
+Intervalo médio: 0.010001 s
+Maior intervalo: 0.018400 s
+Intervalos acima de 100 ms: 0
+
+fila
+Amostras: 19732
+Início: -0.9950 s
+Fim: 201.7208 s
+Intervalo médio: 0.010274 s
+Maior intervalo: 0.013200 s
+Intervalos acima de 100 ms: 0
+
+Resultados experimentais
+Amostras após o transiente: 17999
+Janela média: 8.401967 pacotes
+Janela mínima: 2 pacotes
+Janela máxima: 22 pacotes
+Vazão útil: 0.918665 Mb/s
+Utilização útil: 1.84%
+
+Verificação da CPU
+Início: 2026-12-22 14:33:29.995053-03:00
+Duração total: 200.0 s
+Início em segundos: 52409.9951
+
+Utilização da CPU - rep1
+CPU all: Amostras = 199 | Média = 16.28% | Máxima = 20.49%
+CPU 0: Amostras = 199 | Média = 16.34% | Máxima = 24.75%
+CPU 1: Amostras = 199 | Média = 16.16% | Máxima = 24.00%
+CPU 2: Amostras = 199 | Média = 16.36% | Máxima = 22.77%
+CPU 3: Amostras = 199 | Média = 16.15% | Máxima = 23.30%
+
+Resumo da validação experimental
+Probabilidade de perda: 0.02
+Janela média: 8.401967 pacotes
+CPU média: 16.28%
+CPU máxima individual: 24.75%
+Vazão útil: 0.918665 Mb/s
+Utilização útil: 1.84%
+Commit: 9a4f5fed3b4315c0671bfaa750548f21e4b3760d
+[OK] Dados experimentais verificados
+
+Experimento 16 concluído com sucesso.
+Resultados em: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-2/rep1
+
+========================================
+Experimento 17 de 20
+Repetição 2 de 5
+========================================
+Diretório: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-2/rep2
+Registrando condições experimentais...
+[OK] Condições experimentais registradas
+Iniciando monitoramento da CPU...
+[OK] Monitoramento iniciado. PID: 1811867
+
+Iniciando experimento no Mininet...
+Probabilidade de perda: 2e-2
+Perda configurada no netem: 2%
+[   0.0s] fluxo 1 (reno, RTT 100.0 ms) iniciado
+ok: resultados em dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-2/rep2
+
+[OK] Experimento finalizado
+Encerrando monitoramento da CPU...
+[OK] Monitoramento encerrado
+
+Verificando arquivos da rodada...
+[OK] flow1.csv
+[OK] iperf_flow1.json
+[OK] metadata.json
+[OK] queue.csv
+[OK] cpu.txt
+[OK] uptime.txt
+[OK] relogio.txt
+Complementando metadados...
+[OK] Metadados complementados
+
+Validando dados experimentais...
+
+Parâmetros experimentais verificados
+Probabilidade de perda: 0.02
+Perda percentual: 2.0%
+Perda configurada no tc: 2.0%
+
+flow1
+Amostras: 20009
+Início: 0.4087 s
+Fim: 200.6473 s
+Intervalo médio: 0.010008 s
+Maior intervalo: 0.160800 s
+Intervalos acima de 100 ms: 1
+Atenção: lacunas temporais detectadas
+
+fila
+Amostras: 19715
+Início: -0.9920 s
+Fim: 201.7170 s
+Intervalo médio: 0.010282 s
+Maior intervalo: 0.146800 s
+Intervalos acima de 100 ms: 1
+Atenção: lacunas temporais detectadas
+
+Resultados experimentais
+Amostras após o transiente: 17985
+Janela média: 8.687073 pacotes
+Janela mínima: 2 pacotes
+Janela máxima: 22 pacotes
+Vazão útil: 0.951198 Mb/s
+Utilização útil: 1.90%
+
+Verificação da CPU
+Início: 2026-12-22 14:37:00.364724-03:00
+Duração total: 200.0 s
+Início em segundos: 52620.3647
+
+Utilização da CPU - rep2
+CPU all: Amostras = 198 | Média = 16.63% | Máxima = 20.87%
+CPU 0: Amostras = 198 | Média = 16.58% | Máxima = 23.81%
+CPU 1: Amostras = 198 | Média = 16.69% | Máxima = 24.00%
+CPU 2: Amostras = 198 | Média = 16.39% | Máxima = 27.08%
+CPU 3: Amostras = 198 | Média = 16.81% | Máxima = 25.74%
+Atenção: lacunas no monitoramento da CPU all
+Atenção: lacunas no monitoramento da CPU 0
+Atenção: lacunas no monitoramento da CPU 1
+Atenção: lacunas no monitoramento da CPU 2
+Atenção: lacunas no monitoramento da CPU 3
+
+Resumo da validação experimental
+Probabilidade de perda: 0.02
+Janela média: 8.687073 pacotes
+CPU média: 16.63%
+CPU máxima individual: 27.08%
+Vazão útil: 0.951198 Mb/s
+Utilização útil: 1.90%
+Commit: 9a4f5fed3b4315c0671bfaa750548f21e4b3760d
+[OK] Dados experimentais verificados
+
+Experimento 17 concluído com sucesso.
+Resultados em: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-2/rep2
+
+========================================
+Experimento 18 de 20
+Repetição 3 de 5
+========================================
+Diretório: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-2/rep3
+Registrando condições experimentais...
+[OK] Condições experimentais registradas
+Iniciando monitoramento da CPU...
+[OK] Monitoramento iniciado. PID: 1852223
+
+Iniciando experimento no Mininet...
+Probabilidade de perda: 2e-2
+Perda configurada no netem: 2%
+[   0.0s] fluxo 1 (reno, RTT 100.0 ms) iniciado
+ok: resultados em dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-2/rep3
+
+[OK] Experimento finalizado
+Encerrando monitoramento da CPU...
+[OK] Monitoramento encerrado
+
+Verificando arquivos da rodada...
+[OK] flow1.csv
+[OK] iperf_flow1.json
+[OK] metadata.json
+[OK] queue.csv
+[OK] cpu.txt
+[OK] uptime.txt
+[OK] relogio.txt
+Complementando metadados...
+[OK] Metadados complementados
+
+Validando dados experimentais...
+
+Parâmetros experimentais verificados
+Probabilidade de perda: 0.02
+Perda percentual: 2.0%
+Perda configurada no tc: 2.0%
+
+flow1
+Amostras: 20013
+Início: 0.4046 s
+Fim: 200.6143 s
+Intervalo médio: 0.010004 s
+Maior intervalo: 0.035000 s
+Intervalos acima de 100 ms: 0
+
+fila
+Amostras: 19729
+Início: -0.9943 s
+Fim: 201.7157 s
+Intervalo médio: 0.010275 s
+Maior intervalo: 0.027200 s
+Intervalos acima de 100 ms: 0
+
+Resultados experimentais
+Amostras após o transiente: 17993
+Janela média: 9.142555 pacotes
+Janela mínima: 2 pacotes
+Janela máxima: 26 pacotes
+Vazão útil: 1.005319 Mb/s
+Utilização útil: 2.01%
+
+Verificação da CPU
+Início: 2026-12-22 14:40:30.705326-03:00
+Duração total: 200.0 s
+Início em segundos: 52830.7053
+
+Utilização da CPU - rep3
+CPU all: Amostras = 199 | Média = 15.77% | Máxima = 29.19%
+CPU 0: Amostras = 199 | Média = 15.40% | Máxima = 31.63%
+CPU 1: Amostras = 199 | Média = 16.26% | Máxima = 32.29%
+CPU 2: Amostras = 199 | Média = 15.43% | Máxima = 28.00%
+CPU 3: Amostras = 199 | Média = 15.81% | Máxima = 32.00%
+
+Resumo da validação experimental
+Probabilidade de perda: 0.02
+Janela média: 9.142555 pacotes
+CPU média: 15.77%
+CPU máxima individual: 32.29%
+Vazão útil: 1.005319 Mb/s
+Utilização útil: 2.01%
+Commit: 9a4f5fed3b4315c0671bfaa750548f21e4b3760d
+[OK] Dados experimentais verificados
+
+Experimento 18 concluído com sucesso.
+Resultados em: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-2/rep3
+
+========================================
+Experimento 19 de 20
+Repetição 4 de 5
+========================================
+Diretório: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-2/rep4
+Registrando condições experimentais...
+[OK] Condições experimentais registradas
+Iniciando monitoramento da CPU...
+[OK] Monitoramento iniciado. PID: 1892594
+
+Iniciando experimento no Mininet...
+Probabilidade de perda: 2e-2
+Perda configurada no netem: 2%
+[   0.0s] fluxo 1 (reno, RTT 100.0 ms) iniciado
+ok: resultados em dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-2/rep4
+
+[OK] Experimento finalizado
+Encerrando monitoramento da CPU...
+[OK] Monitoramento encerrado
+
+Verificando arquivos da rodada...
+[OK] flow1.csv
+[OK] iperf_flow1.json
+[OK] metadata.json
+[OK] queue.csv
+[OK] cpu.txt
+[OK] uptime.txt
+[OK] relogio.txt
+Complementando metadados...
+[OK] Metadados complementados
+
+Validando dados experimentais...
+
+Parâmetros experimentais verificados
+Probabilidade de perda: 0.02
+Perda percentual: 2.0%
+Perda configurada no tc: 2.0%
+
+flow1
+Amostras: 19810
+Início: 0.4074 s
+Fim: 200.6393 s
+Intervalo médio: 0.010108 s
+Maior intervalo: 1.269800 s
+Intervalos acima de 100 ms: 3
+Atenção: lacunas temporais detectadas
+
+fila
+Amostras: 19641
+Início: -0.9970 s
+Fim: 201.7241 s
+Intervalo médio: 0.010322 s
+Maior intervalo: 0.934600 s
+Intervalos acima de 100 ms: 2
+Atenção: lacunas temporais detectadas
+
+Resultados experimentais
+Amostras após o transiente: 17786
+Janela média: 8.406050 pacotes
+Janela mínima: 1 pacotes
+Janela máxima: 26 pacotes
+Vazão útil: 0.917687 Mb/s
+Utilização útil: 1.84%
+
+Verificação da CPU
+Início: 2026-12-22 14:44:01.140043-03:00
+Duração total: 200.0 s
+Início em segundos: 53041.1400
+
+Utilização da CPU - rep4
+CPU all: Amostras = 199 | Média = 16.84% | Máxima = 46.40%
+CPU 0: Amostras = 199 | Média = 17.21% | Máxima = 81.37%
+CPU 1: Amostras = 199 | Média = 17.01% | Máxima = 72.55%
+CPU 2: Amostras = 199 | Média = 16.31% | Máxima = 33.65%
+CPU 3: Amostras = 199 | Média = 16.49% | Máxima = 31.00%
+
+Resumo da validação experimental
+Probabilidade de perda: 0.02
+Janela média: 8.406050 pacotes
+CPU média: 16.84%
+CPU máxima individual: 81.37%
+Vazão útil: 0.917687 Mb/s
+Utilização útil: 1.84%
+Commit: 9a4f5fed3b4315c0671bfaa750548f21e4b3760d
+[OK] Dados experimentais verificados
+
+Experimento 19 concluído com sucesso.
+Resultados em: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-2/rep4
+
+========================================
+Experimento 20 de 20
+Repetição 5 de 5
+========================================
+Diretório: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-2/rep5
+Registrando condições experimentais...
+[OK] Condições experimentais registradas
+Iniciando monitoramento da CPU...
+[OK] Monitoramento iniciado. PID: 1932679
+
+Iniciando experimento no Mininet...
+Probabilidade de perda: 2e-2
+Perda configurada no netem: 2%
+[   0.0s] fluxo 1 (reno, RTT 100.0 ms) iniciado
+ok: resultados em dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-2/rep5
+
+[OK] Experimento finalizado
+Encerrando monitoramento da CPU...
+[OK] Monitoramento encerrado
+
+Verificando arquivos da rodada...
+[OK] flow1.csv
+[OK] iperf_flow1.json
+[OK] metadata.json
+[OK] queue.csv
+[OK] cpu.txt
+[OK] uptime.txt
+[OK] relogio.txt
+Complementando metadados...
+[OK] Metadados complementados
+
+Validando dados experimentais...
+
+Parâmetros experimentais verificados
+Probabilidade de perda: 0.02
+Perda percentual: 2.0%
+Perda configurada no tc: 2.0%
+
+flow1
+Amostras: 19944
+Início: 0.4111 s
+Fim: 200.6093 s
+Intervalo médio: 0.010039 s
+Maior intervalo: 0.445900 s
+Intervalos acima de 100 ms: 1
+Atenção: lacunas temporais detectadas
+
+fila
+Amostras: 19707
+Início: -0.9926 s
+Fim: 201.7192 s
+Intervalo médio: 0.010287 s
+Maior intervalo: 0.045000 s
+Intervalos acima de 100 ms: 0
+
+Resultados experimentais
+Amostras após o transiente: 17924
+Janela média: 8.091330 pacotes
+Janela mínima: 2 pacotes
+Janela máxima: 21 pacotes
+Vazão útil: 0.879171 Mb/s
+Utilização útil: 1.76%
+
+Verificação da CPU
+Início: 2026-12-22 14:47:31.803012-03:00
+Duração total: 200.0 s
+Início em segundos: 53251.8030
+
+Utilização da CPU - rep5
+CPU all: Amostras = 199 | Média = 17.97% | Máxima = 46.44%
+CPU 0: Amostras = 199 | Média = 18.44% | Máxima = 62.14%
+CPU 1: Amostras = 199 | Média = 17.23% | Máxima = 37.25%
+CPU 2: Amostras = 199 | Média = 18.25% | Máxima = 59.00%
+CPU 3: Amostras = 199 | Média = 17.85% | Máxima = 51.49%
+
+Resumo da validação experimental
+Probabilidade de perda: 0.02
+Janela média: 8.091330 pacotes
+CPU média: 17.97%
+CPU máxima individual: 62.14%
+Vazão útil: 0.879171 Mb/s
+Utilização útil: 1.76%
+Commit: 9a4f5fed3b4315c0671bfaa750548f21e4b3760d
+[OK] Dados experimentais verificados
+
+Experimento 20 concluído com sucesso.
+Resultados em: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx/reno-p2e-2/rep5
+
+========================================
+Experimentos da Parte 5 concluídos
+========================================
+Modo de execução: completo
+Configurações: 4
+Repetições por configuração: 5
+Total de experimentos: 20
+Resultados armazenados em: dados/p5/lcarlos/reno-n1-B2000-ZW27xaxx
