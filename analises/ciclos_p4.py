@@ -368,7 +368,7 @@ def verificar_rodada(pasta):
     return fluxos, info
 
 # Análise dos ciclos do AIMD
-def analisar_ciclos(rep, pasta, fluxos, margem=10, delta=0.25):
+def analisar_ciclos(rep, pasta, fluxos, margem=10, delta=0.25, filtrar_extras=True):
 
     # Alinhamento temporal das janelas
     t, X, nomes = ig.aligned(
@@ -534,7 +534,7 @@ def analisar_ciclos(rep, pasta, fluxos, margem=10, delta=0.25):
             motivo = "lacuna"
 
         # Reduções adicionais
-        elif any(
+        elif filtrar_extras and any(
             ta < z < tb
             and z not in [instante for instante, nome in a]
             for z in extras
@@ -783,6 +783,160 @@ def analisar_serie():
     print(arquivo_ciclos)
     print(arquivo_resumo)
 
+# Análise de sensibilidade dos critérios metodológicos
+def analisar_sensibilidade():
+
+    # Configurações investigadas
+    cenarios = {
+
+        "Referencia": {
+            "delta": 0.25,
+            "margem": 10,
+            "filtrar_extras": True
+        },
+
+        "Delta 200 ms": {
+            "delta": 0.20,
+            "margem": 10,
+            "filtrar_extras": True
+        },
+
+        "Delta 300 ms": {
+            "delta": 0.30,
+            "margem": 10,
+            "filtrar_extras": True
+        },
+
+        "Margem 4": {
+            "delta": 0.25,
+            "margem": 4,
+            "filtrar_extras": True
+        },
+
+        "Sem filtro adicional": {
+            "delta": 0.25,
+            "margem": 10,
+            "filtrar_extras": False
+        }
+
+    }
+
+    resultados = []
+
+    # Análise das cinco repetições originais
+    for rep in range(2, 7):
+
+        pasta = BASE / f"rep{rep}"
+
+        fluxos, info = verificar_rodada(pasta)
+
+        # Avaliação de cada cenário
+        for nome, parametros in cenarios.items():
+
+            ciclos = analisar_ciclos(
+                rep,
+                pasta,
+                fluxos,
+                **parametros
+            )
+
+            media = ciclos["razao"].mean()
+
+            quantidade = ciclos["razao"].count()
+
+            if quantidade == 0 or not np.isfinite(media):
+
+                raise ValueError(
+                    f"Resultado inválido em {nome}, rep{rep}"
+                )
+
+            resultados.append({
+                "cenario": nome,
+                "rep": rep,
+                "limpos": quantidade,
+                "media": media,
+                **parametros
+            })
+
+    # Construção da tabela
+    tabela = pd.DataFrame(resultados)
+
+    # Estatísticas por cenário
+    consolidado = []
+
+    for nome in cenarios:
+
+        dados = tabela[
+            tabela["cenario"] == nome
+        ]
+
+        estatisticas = intervalo_confianca(dados)
+
+        consolidado.append({
+
+            "cenario": nome,
+
+            "ciclos": dados["limpos"].sum(),
+
+            "media": estatisticas["media"],
+
+            "desvio": estatisticas["desvio"],
+
+            "inferior": estatisticas["inferior"],
+
+            "superior": estatisticas["superior"]
+
+        })
+
+    resumo = pd.DataFrame(consolidado)
+
+    # Apresentação dos resultados
+    print()
+    print("=" * 80)
+    print("ANÁLISE DE SENSIBILIDADE")
+    print("=" * 80)
+
+    print(
+        resumo.round(6).to_string(index=False)
+    )
+
+    # Salvando os resultados
+    DESTINO.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    tabela.to_csv(
+        DESTINO / "sensibilidade_repeticoes.csv",
+        index=False
+    )
+
+    resumo.to_csv(
+        DESTINO / "sensibilidade_resumo.csv",
+        index=False
+    )
+
+    print()
+    print("Resultados da análise de sensibilidade salvos.")
+
 if __name__ == "__main__":
 
-    analisar_serie()
+    parser = argparse.ArgumentParser(
+        description="Análise experimental dos ciclos AIMD"
+    )
+
+    parser.add_argument(
+        "--sensibilidade",
+        action="store_true",
+        help="Executa a análise de sensibilidade da Parte 4"
+    )
+
+    args = parser.parse_args()
+
+    if args.sensibilidade:
+
+        analisar_sensibilidade()
+
+    else:
+
+        analisar_serie()
