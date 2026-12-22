@@ -215,20 +215,32 @@ séries originais indicadas na seção 7. O arquivo
 [DIFICULDADES.md](DIFICULDADES.md) registra as verificações de temporização
 no WSL2 e os critérios adotados para tratar anomalias nas coletas.
 
-## 5. Código de referência
+## 5. Código de referência e contribuições
 
-O código inicial disponibilizado pelos professores está disponível
-no seguinte repositório:
+A pasta [ig_starter/](ig_starter/) partiu do material fornecido pela
+disciplina no [repositório do professor, versão 03413b9](https://github.com/danielsadoc/trabalho-redes-ig/tree/03413b9b3e96a29c9909867799f9796c2049c962/ig_starter).
+Registramos a importação no [commit c7cbd60](https://github.com/lcarlosazeredo/trabalho-final-redes-2026-2/commit/c7cbd606ba7149c1e01b9796b0079cc78ccb0fad).
 
-https://github.com/danielsadoc/trabalho-redes-ig
+Na etapa individual de Carlos Vítor Lopes Azeredo (`lcarlos`), a única
+alteração dentro dessa pasta foi em [ig_metrics.py](ig_starter/ig_metrics.py).
+A implementação de `detect_backoffs` para a questão 4.3 acompanha a
+queda acumulada de `cwnd` ao longo de amostras consecutivas, considera
+as mudanças de `ssthresh` e separa os possíveis timeouts das demais
+reduções. A função `sync_estimate` da Parte 6 permanece como fornecida.
+
+Na raiz do projeto, o [run_p4.sh](run_p4.sh) adapta o exemplo da disciplina
+para a configuração estudada. O [run_p5.sh](run_p5.sh) aproveita essa
+adaptação para variar a probabilidade de perda. Os scripts de análise
+estão em [analises/](analises/).
 
 ## 6. Licenciamento
 
-- Código desenvolvido pelo grupo: MIT.
-- Dados experimentais: CC BY 4.0 (licença a ser adicionada).
+- **Código original desenvolvido por lcarlos** — [licença MIT](LICENSE).
+- **Medições e tabelas de lcarlos** — [CC BY 4.0](LICENSE-DADOS.md).
+  A declaração identifica as pastas, a versão dos dados e a forma de atribuição.
 
-O código fornecido por terceiros mantém suas respectivas condições
-de uso e autoria.
+O material da disciplina e as contribuições de terceiros preservam
+a autoria e as condições de uso de origem.
 
 ## 7. Reprodução dos gráficos a partir dos dados brutos
 
