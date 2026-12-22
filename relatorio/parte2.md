@@ -451,3 +451,68 @@ q = 100 e à repetição 2 para q = 20.
 A investigação das dificuldades experimentais e os
 procedimentos utilizados para sua correção encontram-se
 documentados em [DIFICULDADES.md](../DIFICULDADES.md).
+
+## Reprodução automatizada da Parte 2
+
+Em 22/12/2026, repetimos as medições no mesmo ambiente WSL2 com o
+[`run_p2.sh`](../run_p2.sh) do commit `d5738b0`. Mantivemos um fluxo TCP
+Reno, capacidade do gargalo de 1,5 Mb/s, RTT de propagação de 20 ms,
+fila FIFO com descarte na cauda e duração de 200 s por rodada.
+O intervalo nominal de amostragem da janela e da fila foi de 10 ms.
+
+Após uma rodada piloto com $q=100$, executamos uma série completa
+(`reno-ASjDJwMi`) com duas repetições por tamanho de fila. A tabela
+inclui somente a série completa. Calculamos o RTT médio e o desvio
+padrão amostral sobre as respostas de ping de cada rodada. A vazão
+útil corresponde à taxa recebida pelo iperf3.
+
+| q (pacotes) | Repetição | Respostas de ping | RTT médio (ms) | Desvio padrão (ms) | Vazão útil (Mb/s) |
+|---:|---:|---:|---:|---:|---:|
+| 100 | 1 | 2.003 | 590,87 | 126,87 | 1,426231 |
+| 100 | 2 | 2.000 | 592,42 | 126,51 | 1,426182 |
+| 20 | 1 | 1.986 | 132,40 | 27,66 | 1,425442 |
+| 20 | 2 | 1.977 | 132,90 | 27,42 | 1,424937 |
+
+Atribuindo o mesmo peso às duas repetições de cada configuração,
+obtivemos RTTs médios de aproximadamente 591,65 ms e 132,65 ms
+para $q=100$ e $q=20$, respectivamente. As rodadas originais
+selecionadas para os gráficos apresentaram 591,11 ms e 132,49 ms.
+Na reprodução, aumentar o buffer de 20 para 100 pacotes multiplicou
+o RTT médio por 4,46, com diferença de apenas 0,001 Mb/s entre as
+vazões úteis médias. Esse resultado reproduz o efeito de *bufferbloat*
+observado na coleta original.
+
+### Verificação do RTT máximo
+
+Nas quatro rodadas, a ocupação máxima amostrada atingiu o limite
+configurado. Na primeira repetição com $q=20$, o maior RTT do ping
+foi de 182 ms. A referência de 180 ms resulta da soma dos 20 ms de
+propagação com o tempo de transmissão de 20 pacotes de 1.500 bytes
+a 1,5 Mb/s, ou seja, 8 ms por pacote. Essa aproximação deixa de fora
+componentes como o tempo residual de transmissão de um pacote já em
+serviço e o processamento nos hosts. Os dados disponíveis não permitem
+atribuir os 2 ms excedentes a uma causa específica.
+
+O script não detectou intervalos de amostragem superiores a 100 ms
+em `flow1.csv` ou `queue.csv`. Mantivemos a rodada na análise e
+preservamos os dados e gráficos originais do relatório.
+
+### Como repetir a coleta
+
+Na raiz do repositório, executamos os comandos abaixo. O primeiro
+verifica o ambiente. O segundo cria uma nova série em
+`dados/p2/reproducao/` e registra a utilização da CPU com o mpstat.
+
+```bash
+sudo ./run_p2.sh --verificar
+sudo ./run_p2.sh
+```
+
+Para conferir as rodadas originais usadas nos gráficos sem iniciar
+o Mininet, executamos o comando abaixo.
+
+```bash
+./run_p2.sh --conferir \
+    dados/p2/lcarlos/q100/rep4 \
+    dados/p2/lcarlos/q20/rep2
+```
