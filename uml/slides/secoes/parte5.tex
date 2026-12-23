@@ -1,0 +1,36 @@
+\section{Parte 5: lei de escala}
+
+\begin{frame}{Janela $\times$ perda: montagem}
+\begin{itemize}
+\item 1 fluxo Reno, RTT \SI{100}{ms}, gargalo \SI{50}{Mb/s}, buffer 2000 (fila sempre vazia)
+\item perda aleatória \texttt{netem loss} na saída do switch
+\item $p \in \{2\times10^{-4}, 10^{-3}, 5\times10^{-3}, 2\times10^{-2}\}$, \SI{200}{s}, 3 repetições
+\item $\bar w$ = média da cwnd, descartando \SI{20}{s} (o slow start estoura o buffer)
+\item sanidade: $p$ efetivo (retransmissões/pacote) a até 15\% do nominal nos 3 maiores $p$
+\end{itemize}
+\end{frame}
+
+\begin{frame}{5.1 $\bar w \propto p^{-1/\alpha}$}
+\begin{columns}[c]
+\column{0.58\textwidth}
+\includegraphics[width=\linewidth]{p5-scaling}
+\column{0.42\textwidth}
+\begin{block}{Reno, 12 rodadas}
+inclinação $= -0{,}504$ \\ ($-0{,}529$ a $-0{,}479$), $R^2 = 0{,}995$\\[3pt]
+$\hat\alpha = \mathbf{1{,}98}$ (IC 95\%: 1,89--2,09)\\
+previsão: $\alpha = 2$ \checkmark
+\end{block}
+\small $\bar w$/Mathis: 1,01; 1,03; 1,05; 0,98\\
+(constante 1,22 não ajustada)
+\end{columns}
+\end{frame}
+
+\begin{frame}{5.2 Duração $\times$ precisão}
+\begin{itemize}
+\item eventos de perda por rodada: 34, 70, 136, 229 (do menor ao maior $p$)
+\item erro de $\bar w$ $\sim 1/\sqrt{N_{\text{ciclos}}}$: CV de 12\% no menor $p$ ($1/\sqrt{34} = 17\%$), 1\% no maior
+\item o ponto de menor $p$ domina a incerteza da inclinação e é o mais caro (ciclo de \textasciitilde 4 s)
+\item \texttt{simula\_aimd.py}: $2\times10^5$ RTTs $=$ \SI{20000}{s} (5,6 h) por ponto; nós: \textasciitilde 1780 RTTs
+\item com $p$ efetivo no eixo: inclinação $-0{,}524 \pm 0{,}008$ (parte da dispersão é o número de perdas sorteado)
+\end{itemize}
+\end{frame}

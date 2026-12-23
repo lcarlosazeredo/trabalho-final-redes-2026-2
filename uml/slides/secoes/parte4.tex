@@ -1,0 +1,65 @@
+\section{Parte 4: decomposição pitagórica}
+
+\begin{frame}{Montagem}
+\begin{itemize}
+\item $n = 2$ fluxos Reno, $C = \SI{10}{Mb/s}$, RTT$_{\text{prop}} = \SI{40}{ms}$, $B = 100$
+\item fluxo 2 entra \SI{15}{s} depois; \SI{150}{s} após o último início; \alert{5 repetições}
+\item $x_r = \text{cwnd}_r$, $\mu = \mathbf 1$, $c = \text{BDP} + B = 33{,}3 + 100 = 133{,}3$ pacotes
+\item sanidade: vazão total 9,53--9,55 Mb/s (máx. 9,56); soma antes das perdas $= 134{,}7 \approx c$
+\end{itemize}
+\end{frame}
+
+\begin{frame}{4.1 Janelas e eventos de perda}
+\centering
+\includegraphics[width=\textwidth]{p4-cwnd-reno-n2-B100}\\
+\small vermelho: os dois fluxos reduziram (74\%); cinza: só um (26\%)
+\end{frame}
+
+\begin{frame}{4.2 $U$, $I$ e $D_{IS}$}
+\centering
+\includegraphics[width=\textwidth]{p4-decomp-reno-n2-B100}\\
+\small $\max |D_{IS} - U - I| = 2{,}4\times 10^{-15}$;
+$I$ salta para $\approx 0{,}39 = n(\beta-\log\beta-1)$ a cada perda sincronizada
+\end{frame}
+
+\begin{frame}{4.3 Detecção de perdas e a previsão (i)}
+\begin{columns}[c]
+\column{0.5\textwidth}
+\small
+\begin{itemize}
+\item redução = mudança de \texttt{ssthresh} (a cwnd cai aos poucos, PRR)
+\item \alert{+} queda contínua da cwnd $> 20\%$: no dente regular o ssthresh novo é igual ao velho
+\item eventos: reduções a até $\Delta = 2$ srtt ($\approx$ 0,26 s); intervalos bimodais
+      ($\le$ 0,17 s $\times$ $\ge$ 2,2 s)
+\item 2 fluxos reduzem: $U$ fica (variação mediana 12\%, arredondamento)
+\item 1 fluxo reduz: $U$ salta $\times 7{,}7$ (mediana) ou despenca
+\end{itemize}
+\column{0.5\textwidth}
+\includegraphics[width=\linewidth]{p4-U-antes-depois-reno-n2-B100}
+\end{columns}
+\end{frame}
+
+\begin{frame}{4.4 Razão por ciclo $U_{m+1}/U_m$}
+\begin{columns}[c]
+\column{0.55\textwidth}
+\includegraphics[width=\linewidth]{p4-razoes-reno-n2-B100}
+\column{0.45\textwidth}
+\small
+Ciclo limpo: fora do slow start, evento $m$ \alert{sincronizado}, $U > 10\times$ piso $(2\bar w)^{-2}$\\[6pt]
+\begin{block}{Resultado (69 ciclos, 5 rodadas)}
+média $= \mathbf{0{,}262 \pm 0{,}035}$ (IC 95\%)\\
+geométrica $= 0{,}255 \pm 0{,}028$\\
+previsão $\beta^2 = 0{,}25$ \checkmark
+\end{block}
+robusto a limiar ($5\times$: 0,260; $20\times$: 0,257) e a $\Delta$
+\end{columns}
+\end{frame}
+
+\begin{frame}{O que não deu tão certo (ainda)}
+\begin{itemize}
+\item a injustiça inicial \alert{não} some pela contração $\beta^2$: some em 1--2 eventos
+      (slow start do fluxo 2 + perda só no fluxo maior: $(90,45) \to (45,45)$)
+\item só 69 de 181 ciclos servem: 47 com perda num fluxo só, 65 com $U$ já no piso
+\item dispersão grande entre ciclos (0,15--0,65), maior perto do piso (cwnd inteira)
+\end{itemize}
+\end{frame}

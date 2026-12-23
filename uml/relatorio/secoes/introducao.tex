@@ -1,0 +1,25 @@
+\section{Introdução}
+
+Este relatório descreve os experimentos do trabalho final: um estudo curto de bufferbloat
+com TCP Reno (Parte 2) e a verificação, numa pilha TCP real, de previsões da geometria da
+informação do AIMD (Partes 3 a 5 e bônus). A ideia central é medir justiça e eficiência como
+duas componentes ortogonais de uma mesma distância até a alocação ideal,
+$D_{IS}(x\|x^\star) = U + I$, em que a injustiça $U$ só muda com o aumento aditivo e a
+ineficiência $I$ só muda com a redução multiplicativa.
+
+Os principais resultados medidos foram:
+\begin{itemize}
+\item \textbf{Bufferbloat:} passar o buffer de 20 para 100 pacotes multiplicou o RTT médio
+      por 4,5 (de 134 para 604~ms) sem mudar nada na vazão, que ficou igual à capacidade nos
+      dois casos.
+\item \textbf{Decomposição pitagórica:} a identidade $D_{IS} = U + I$ vale nos dados com
+      erro de $10^{-15}$, perdas que atingem os dois fluxos não mudam $U$ (a menos do
+      arredondamento da cwnd), e a injustiça encolhe por ciclo a uma razão de
+      $0{,}262 \pm 0{,}035$, contra a previsão $\beta^2 = 0{,}25$.
+\item \textbf{Lei de escala:} a janela média do Reno cai com a perda como
+      $p^{-0{,}504}$, o que dá $\hat\alpha = 1{,}98$ (IC 95\%: 1,89 a 2,09; previsão: 2, lei de
+      Mathis). No CUBIC aparecem os dois regimes previstos pela RFC 9438.
+\end{itemize}
+
+Todo o código, os dados brutos e as instruções estão no repositório \repo. A
+Seção~\ref{sec:reprod} explica como regenerar cada figura.

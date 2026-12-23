@@ -1,0 +1,52 @@
+\section{Parte 1: configuração do ambiente}
+\label{sec:parte1}
+
+O enunciado garante o Ubuntu 24.04 com Mininet, \texttt{sch\_netem} e \texttt{sch\_red}.
+A nossa máquina de experimentos é um Ubuntu~24.04.5 com 4~vCPUs e 15~GB de memória, mas o
+kernel dela (6.18, compilado pelo provedor) não tem \texttt{sch\_netem}, \texttt{sch\_red},
+\texttt{sch\_codel} nem \texttt{tcp\_scalable}, e não carrega módulos. Sem \texttt{netem} o
+\texttt{dumbbell.py} não instala o atraso de propagação nem a perda aleatória, então nada do
+trabalho roda direto nessa máquina.
+
+A saída foi compilar o próprio kernel Linux~6.18 como \emph{User-Mode Linux} (UML,
+\texttt{ARCH=um}): é o mesmo código de rede do kernel (TCP Reno e CUBIC, \texttt{netem},
+HTB, \texttt{pfifo}, RED, CoDel), só que rodando como um processo comum. O UML usa o
+sistema de arquivos do próprio Ubuntu como raiz (\texttt{hostfs}), então o Mininet~2.3.0, o
+iperf~3.16 e o Python~3.12 são os pacotes do Ubuntu 24.04, sem nenhuma alteração. O switch é
+a \emph{bridge} do Linux (\texttt{--switch lxbr}), porque o Open vSwitch depende de um módulo
+de kernel que não incluímos. Os scripts estão em \texttt{ambiente/}:
+\texttt{verifica\_ambiente.sh} confere programas, filas e algoritmos e registra o ambiente;
+\texttt{rodar\_uml.sh} roda um comando dentro de um UML novo; \texttt{rodar\_lote\_uml.sh}
+roda a lista de rodadas em paralelo.
+
+\begin{table}[H]
+\centering
+\caption{Ambiente das rodadas (saída do \texttt{verifica\_ambiente.sh} dentro do UML).}
+\label{tab:ambiente}
+\begin{tabular}{lp{0.6\linewidth}}
+\toprule
+Sistema & Ubuntu 24.04.5 LTS (pacotes do sistema, via \texttt{hostfs})\\
+Kernel  & Linux 6.18 em modo usuário (UML), 1 CPU virtual por instância, HZ = 100\\
+Mininet / iperf3 / Python & 2.3.0 / 3.16 / 3.12.3\\
+Filas disponíveis & netem, RED, CoDel, fq\_codel, pfifo, HTB\\
+Algoritmos & reno, cubic, scalable, bbr, bic, westwood, htcp\\
+Switch & \texttt{LinuxBridge} (\texttt{--switch lxbr})\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Três cuidados vieram dessa escolha. Primeiro, cada UML tem uma única CPU virtual; rodamos no
+máximo três rodadas ao mesmo tempo numa máquina de quatro núcleos, e em toda rodada
+conferimos que a vazão total bate com a capacidade do gargalo (Seções~\ref{sec:parte2}
+em diante), que é o teste de sanidade de CPU pedido na Seção~11 do enunciado. Segundo, criar
+um processo no UML custa caro: com o \texttt{ss} chamado a cada amostra, o
+\texttt{cwnd\_monitor.py} só conseguia amostrar a cerca de 15~Hz. Reescrevemos a coleta para
+consultar o kernel direto por \emph{netlink} (\texttt{sock\_diag}, a mesma interface que o
+\texttt{ss} usa por baixo), com as mesmas colunas e unidades, e a amostragem voltou aos 10~ms
+pedidos (mediana de \SI{10,0}{ms} entre amostras). O monitor da fila continua chamando
+\texttt{tc} e amostra a cada \textasciitilde\SI{80}{ms}. Terceiro, o \texttt{mn -c} apaga
+\texttt{/tmp/*.log}; os arquivos de controle do UML ficam em \texttt{/tmp/uml/}.
+
+Como sanidade do próprio ambiente, o ping medido antes dos fluxos dá exatamente o RTT de
+propagação configurado (\SI{40,3}{ms} para \SI{40}{ms} na Parte~4, \SI{20,2}{ms} para
+\SI{20}{ms} na Parte~2), e o \texttt{tcp\_no\_metrics\_save=1} é aplicado em todos os hosts.

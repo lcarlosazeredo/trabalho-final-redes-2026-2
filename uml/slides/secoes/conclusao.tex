@@ -1,0 +1,15 @@
+\section{Conclusões}
+
+\begin{frame}{Conclusões}
+\begin{itemize}
+\item Bufferbloat: $q = 100$ $\Rightarrow$ RTT $\times 4{,}5$, vazão igual
+\item $D_{IS} = U + I$ nos dados com erro $10^{-15}$
+\item MD sincronizada não muda $U$; MD de um fluxo só muda $U$ por $\times 7{,}7$
+\item razão por ciclo $0{,}262 \pm 0{,}035$ vs.\ $\beta^2 = 0{,}25$
+\item Reno: $\hat\alpha = 1{,}98$ (1,89--2,09) vs.\ 2
+\item Onde a teoria não alcança: slow start + perda dessincronizada, CUBIC, $B <$ BDP
+\end{itemize}
+\vfill
+\small\textbf{Próximos passos:} repetir Partes 2 e 4 no WSL2 do grupo (sem UML);
+janelas maiores (R6) para fugir do piso de ruído; mais repetições no menor $p$.
+\end{frame}

@@ -1,0 +1,32 @@
+\section{Conclusões e limitações}
+
+\begin{itemize}
+\item \textbf{Bufferbloat (Parte 2).} Com um único fluxo Reno, um buffer de 100 pacotes em vez
+de 20 não mudou a vazão (igual à capacidade nos dois casos) e multiplicou o RTT médio por
+4,5. O dente de serra tem a forma prevista: razão vale/pico de 0,499, pico em BDP $+ q$ (menos
+os pings que ocupam a fila) e duração que bate com a soma dos RTTs ao longo do ciclo.
+\item \textbf{Decomposição pitagórica (Parte 4).} A identidade $D_{IS} = U + I$ vale com erro de
+ponto flutuante; perdas que atingem todos os fluxos deixam $U$ igual (a menos do
+arredondamento da cwnd); perdas que atingem um fluxo só, 26\% dos eventos com $n = 2$, mudam
+$U$ por um fator mediano de 7,7; e a razão por ciclo medida, $0{,}262 \pm 0{,}035$, contém a
+previsão $\beta^2 = 0{,}25$. Segundo o enunciado, essa previsão só tinha sido verificada em
+simulação numérica; aqui ela aparece na pilha TCP do Linux.
+\item \textbf{Lei de escala (Parte 5).} $\hat\alpha = 1{,}98$ (IC 95\%: 1,89 a 2,09) para o Reno,
+com a janela a menos de 5\% da lei de Mathis.
+\item \textbf{Onde a teoria não alcança.} A injustiça inicial não some pela contração
+$\beta^2$: some de uma vez, pela combinação do slow start com uma perda dessincronizada. O
+CUBIC não contrai a $\beta^2 = 0{,}49$: a dependência de $W_{\max}$ preserva a injustiça por
+muitos ciclos. Com buffer menor que o BDP, a razão fica acima de $0{,}25$.
+\end{itemize}
+
+\paragraph{Limitações.} (1) As rodadas usaram o kernel Linux 6.18 em modo usuário (UML), com
+uma CPU virtual por rodada, e não uma VM comum; a vazão sempre bateu com a capacidade e o
+ping de sanidade sempre bateu com o RTT configurado, mas o UML tem relógio de
+\texttt{HZ = 100}, o que pode afetar temporizadores (RTO, relógio do CUBIC). Repetir as Partes
+2 e 4 no ambiente WSL2/Ubuntu do grupo é o próximo passo para confirmar que nada depende do
+UML. (2) O monitor da fila amostra a \textasciitilde\SI{80}{ms}, não \SI{10}{ms}. (3) Com
+$n = 2$ e janelas de \textasciitilde 50 pacotes, a maioria dos ciclos cai no piso de ruído da
+cwnd inteira em três ou quatro perdas; para medir a contração com mais precisão seriam
+melhores janelas maiores (mais capacidade, com o buffer em BDPs), que é exatamente o teste de
+invariância de escala da trilha R6. (4) Três repetições por ponto na Parte 5 deixam o ponto
+de menor $p$ com uma barra de erro de 30\%.

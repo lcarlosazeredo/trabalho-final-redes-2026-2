@@ -1,0 +1,354 @@
+\documentclass[10pt,aspectratio=169]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{listings}
+\sisetup{output-decimal-marker={,}}
+\usetheme{metropolis}
+\graphicspath{{../figuras/}{../../relatorio/figuras/}}
+\lstset{language=Python, basicstyle=\ttfamily\scriptsize, keywordstyle=\color{teal}\bfseries,
+        commentstyle=\color{gray}, columns=fullflexible, frame=single, framerule=0.3pt,
+        rulecolor=\color{gray!50}, xleftmargin=2pt, showstringspaces=false}
+
+\title{Bufferbloat e a geometria da informação do AIMD}
+\subtitle{Trabalho Final de Redes de Computadores --- IC/UFRJ 2026/2}
+\author{Bárbara \and Carlos Vítor Lopes Azeredo}
+\date{Dezembro de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{frame}{Roteiro}
+\begin{enumerate}
+\item Parte 1: dois ambientes de teste
+\item Parte 2: bufferbloat e o dente de serra do Reno
+\item Parte 3: injustiça e ineficiência
+\item Parte 4: decomposição pitagórica medida
+\item Parte 5: lei de escala janela $\times$ perda
+\item Trechos do código
+\item Conclusões e próximos passos (bônus)
+\end{enumerate}
+\vfill
+\small Código, dados e instruções: \texttt{github.com/lcarlosazeredo/trabalho-final-redes-2026-2}
+\end{frame}
+
+\section{Parte 1: ambiente}
+
+\begin{frame}{Dois ambientes, o mesmo experimento}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\textbf{Ambiente A: Linux em modo usuário (UML)}
+\begin{itemize}\small
+\item o kernel da máquina não tinha \texttt{sch\_netem} nem RED e não carregava módulos
+\item solução: Linux 6.18 compilado como User-Mode Linux, com Mininet dentro
+\item switch: bridge do Linux (\texttt{--switch lxbr})
+\item \texttt{ss} era lento (15~Hz): a cwnd passou a ser lida por \emph{netlink}, a cada 10~ms
+\end{itemize}
+\column{0.5\textwidth}
+\textbf{Ambiente B: WSL2 (Ubuntu 24.04.3)}
+\begin{itemize}\small
+\item ambiente próximo do sugerido no enunciado, com Open vSwitch
+\item problema: picos de RTT acima de 1~s a cada $\approx$33~s
+\item causa: dois mecanismos ajustando o relógio (Hyper-V e \texttt{systemd-timesyncd})
+\item correção: parar o \texttt{timesyncd} durante as coletas; os picos sumiram
+\end{itemize}
+\end{columns}
+\vfill
+\small Partes 2 a 5 medidas no ambiente A; a Parte 2 também no ambiente B, para comparação.
+\end{frame}
+
+\section{Parte 2: bufferbloat}
+
+\begin{frame}{Montagem e conta de sanidade}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{itemize}
+\item 1 fluxo Reno, $C = \SI{1,5}{Mb/s}$, RTT$_{\text{prop}} = \SI{20}{ms}$
+\item $q \in \{20, 100\}$ pacotes, \SI{200}{s}, 3 repetições cada
+\item buffer: \texttt{pfifo limit $q$} sob HTB em \texttt{s1-eth2}
+\item atraso: \texttt{netem} na saída do emissor
+\end{itemize}
+\column{0.5\textwidth}
+\begin{block}{Antes de rodar}
+1 pacote na fila $= 1500 \cdot 8 / 1{,}5\,\text{Mb/s} = \SI{8}{ms}$\\[2pt]
+RTT $\in [20,\; 20 + 8q]$ ms\\
+$q = 20$: até \SI{180}{ms}; \quad $q = 100$: até \SI{820}{ms}\\[2pt]
+BDP $= 2{,}5$ pacotes
+\end{block}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Dente de serra, fila e RTT}
+\centering
+\includegraphics[height=0.78\textheight]{p2-q100}\hfill
+\includegraphics[height=0.78\textheight]{p2-q20}\\
+\small $q = 100$ (esq.) e $q = 20$ (dir.): o máximo da fila bate com $q$
+\end{frame}
+
+\begin{frame}{Resultados (ambiente A, 3 repetições, IC 95\%)}
+\centering\small
+\begin{tabular}{lcc}
+\toprule
+ & $q = 20$ & $q = 100$ \\
+\midrule
+RTT médio do ping (ms)   & $133{,}6 \pm 0{,}2$ & $603{,}8 \pm 3{,}7$ \\
+vazão (Mb/s)             & $1{,}4265$ & $1{,}4269$ \\
+vale / pico da cwnd ($\beta$) & $0{,}498$ & $0{,}499$ \\
+duração do dente (s)     & $1{,}68$ (prev. 1,58) & $28{,}8$ (prev. 28,2) \\
+\bottomrule
+\end{tabular}
+\vfill
+\begin{itemize}\small
+\item buffer 5 vezes maior: \alert{RTT 4,5 vezes maior, vazão igual}
+\item a vazão já é a máxima possível ($1{,}5 \times 1448/1514 = 1{,}435$ Mb/s)
+\item RTT $\approx 20 + 8Q$ ms: a fila nunca esvazia, o atraso é todo de espera
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Bufferbloat em uma figura}
+\centering
+\includegraphics[width=\textwidth]{ap-p2-bufferbloat}
+\end{frame}
+
+\begin{frame}{Dente de serra e RTT andam juntos}
+\centering
+\includegraphics[width=\textwidth]{ap-p2-serra}
+\end{frame}
+
+\begin{frame}{Primeira comparação entre os ambientes (Parte 2)}
+\centering\small
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{$q = 20$} & \multicolumn{2}{c}{$q = 100$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & A (UML) & B (WSL2) & A (UML) & B (WSL2) \\
+\midrule
+RTT médio (ms)  & 133,6 & 132,5 e 133,1 & 603,8 & 591,1 e 593,6 \\
+vazão (Mb/s)    & 1,427 & 1,415 e 1,425 & 1,427 & 1,421 e 1,426 \\
+repetições      & 3 & 2 & 3 & 2 \\
+\bottomrule
+\end{tabular}
+\vfill
+\begin{itemize}\small
+\item no ambiente B, só as repetições após a correção do relógio entram em $q = 100$
+\item diferença menor que 2\% no RTT médio e menor que 1\% na vazão
+\item cada ambiente usou o seu script; nos próximos slides, a mesma análise nos dois
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Mesma análise nos dois ambientes}
+\centering
+\includegraphics[width=0.92\textwidth]{ap-comparacao-p2}\\
+\small rodamos o \texttt{analise\_p2.py} nos dados do UML e do WSL2 (q = 100: só as repetições após a correção do relógio)
+\end{frame}
+
+\begin{frame}{O mesmo dente de serra}
+\centering
+\includegraphics[width=\textwidth]{ap-p2-serra-ambientes}
+\end{frame}
+
+\begin{frame}{Por que 591 ms virou 602 ms?}
+\begin{itemize}
+\item Na primeira comparação, cada ambiente usou o seu script: o RTT médio do WSL2 dava 591--594 ms
+\item Com o mesmo script, o WSL2 dá \alert{602,7 ms} contra 603,8 ms do UML ($-0{,}2\%$)
+\item A diferença era de método, não de rede:
+  \begin{itemize}
+  \item nós descartamos os 20~s iniciais, com a fila ainda enchendo: cerca de $+7$~ms na média
+  \item e os $\approx$35 pings depois do fim do fluxo, com a fila vazia (RTT $\approx$ 20~ms): cerca de $+3$~ms
+  \end{itemize}
+\item Lição: comparar ambientes exige o \alert{mesmo pós-processamento}
+\item O WSL2 só ficou confiável depois de parar o \texttt{systemd-timesyncd}:
+      antes, saltos de $\approx$0,6~s no relógio a cada 33~s (RTT de até 1,4~s)
+\end{itemize}
+\end{frame}
+
+\section{Parte 3: aquecimento}
+
+\begin{frame}{Injustiça e ineficiência: as contas}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\textbf{3.1} $c = 10$, $x = (8,2)$: AM $= 5$, GM $= 4$
+\[ U = 2\log 1{,}25 = 0{,}446, \quad I = 0 \]
+Perda sincronizada: $x = (4,1)$
+\[ U = 0{,}446, \quad I = 2(0{,}5 - \log 0{,}5 - 1) = 0{,}386 \]
+$U(\lambda x) = U(x)$: AM e GM são homogêneas de grau 1\\
+$\Rightarrow$ MD sincronizada \alert{não muda} $U$
+\column{0.5\textwidth}
+\textbf{3.2} $x = (1+u, 1-u)$: $U = -\log(1-u^2) \approx u^2$\\[4pt]
+\centering\small
+\begin{tabular}{ccc}
+\toprule
+$u$ & $U$ & $U/u^2$\\
+\midrule
+0,2 & 0,0408 & 1,020\\
+0,1 & 0,0101 & 1,005\\
+0,05 & 0,0025 & 1,001\\
+\bottomrule
+\end{tabular}\\[4pt]
+\raggedright
+Desvio encolhe por $\beta$ $\Rightarrow$ $U$ encolhe por $\beta^2 = 0{,}25$
+\end{columns}
+\end{frame}
+
+\begin{frame}{Parte 3 conferida nos dois códigos}
+\centering\small
+\begin{tabular}{lcc}
+\toprule
+ & nosso \texttt{parte3.py} & \texttt{analisar\_p3.py} (Carlos) \\
+\midrule
+$U(8,2) = U(4,1)$ & 0,446287 & 0,446287 \\
+$I(4,1)$ & 0,386294 & 0,386294 \\
+$D_{IS}(4,1) = U + I$ & 0,832581 & 0,832581 \\
+$U/u^2$ com $u = 0{,}05$ & 1,0013 & 1,001252 \\
+\bottomrule
+\end{tabular}
+\vfill
+\begin{itemize}\small
+\item implementações independentes, mesmos números até a 6.ª casa
+\item razão entre ciclos com $u \to u/2$: 0,2462 $\to$ 0,2491 $\to$ 0,2498, tendendo a $\beta^2 = 0{,}25$
+\end{itemize}
+\end{frame}
+
+\section{Parte 4: decomposição pitagórica}
+
+\begin{frame}{Montagem}
+\begin{itemize}
+\item $n = 2$ fluxos Reno, $C = \SI{10}{Mb/s}$, RTT$_{\text{prop}} = \SI{40}{ms}$, $B = 100$
+\item fluxo 2 entra \SI{15}{s} depois; \SI{150}{s} após o último início; 5 repetições
+\item $x_r = \text{cwnd}_r$, $\mu = \mathbf 1$, $c = \text{BDP} + B = 33{,}3 + 100 = 133{,}3$ pacotes
+\item sanidade: vazão total 9,53--9,55 Mb/s (máx. 9,56); soma antes das perdas $= 134{,}7 \approx c$
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Janelas e eventos de perda}
+\centering
+\includegraphics[width=\textwidth]{p4-cwnd-reno-n2-B100}\\
+\small vermelho: os dois fluxos reduziram (74\%); cinza: só um (26\%)
+\end{frame}
+
+\begin{frame}{$U$, $I$ e $D_{IS}$}
+\centering
+\includegraphics[width=\textwidth]{p4-decomp-reno-n2-B100}\\
+\small $\max |D_{IS} - U - I| = 2{,}4\times 10^{-15}$;
+$I$ salta para $\approx 0{,}39 = n(\beta-\log\beta-1)$ a cada perda sincronizada
+\end{frame}
+
+\begin{frame}{Razão por ciclo $U_{m+1}/U_m$}
+\begin{columns}[c]
+\column{0.55\textwidth}
+\includegraphics[width=\linewidth]{p4-razoes-reno-n2-B100}
+\column{0.45\textwidth}
+\small
+Ciclo limpo: evento \alert{sincronizado} e $U$ acima de 10 vezes o piso de ruído\\[6pt]
+\begin{block}{Resultado (69 ciclos, 5 rodadas)}
+média $= \mathbf{0{,}262 \pm 0{,}035}$ (IC 95\%)\\
+geométrica $= 0{,}255 \pm 0{,}028$\\
+previsão $\beta^2 = 0{,}25$ \checkmark
+\end{block}
+perda de um fluxo só: $U$ muda por um fator mediano de 7,7
+\end{columns}
+\end{frame}
+
+\begin{frame}{Janelas dos dois fluxos (30 s)}
+\centering
+\includegraphics[width=\textwidth]{ap-p4-janelas}
+\end{frame}
+
+\begin{frame}{A previsão $\beta^2$ em uma figura}
+\centering
+\includegraphics[width=\textwidth]{ap-p4-razoes}
+\end{frame}
+
+\section{Parte 5: lei de escala}
+
+\begin{frame}{Janela $\times$ perda: montagem}
+\begin{itemize}
+\item 1 fluxo Reno, RTT \SI{100}{ms}, gargalo \SI{50}{Mb/s}, buffer 2000 (fila sempre vazia)
+\item perda aleatória \texttt{netem loss} no gargalo
+\item $p \in \{2\times10^{-4}, 10^{-3}, 5\times10^{-3}, 2\times10^{-2}\}$, \SI{200}{s}, 3 repetições
+\item $\bar w$ = média da cwnd, descartando os \SI{20}{s} iniciais (slow start)
+\item teoria: $\bar w \propto p^{-1/\alpha}$, com $\alpha = 2$ no Reno (lei de Mathis, $\bar w \approx 1{,}22/\sqrt p$)
+\end{itemize}
+\end{frame}
+
+\begin{frame}{$\bar w \propto p^{-1/\alpha}$}
+\centering
+\includegraphics[width=0.95\textwidth]{ap-p5-escala}\\
+\small inclinação $-0{,}504$ (IC 95\%: $-0{,}529$ a $-0{,}479$), $R^2 = 0{,}995$ $\Rightarrow$
+$\hat\alpha = \mathbf{1{,}98}$ (1,89--2,09) contra $\alpha = 2$
+\end{frame}
+
+\begin{frame}{Duração $\times$ precisão}
+\begin{itemize}
+\item eventos de perda por rodada: 34, 70, 136, 229 (do menor ao maior $p$)
+\item erro de $\bar w$ $\sim 1/\sqrt{N_{\text{ciclos}}}$: CV de 12\% no menor $p$, 1\% no maior
+\item o ponto de menor $p$ domina a incerteza da inclinação e é o mais caro (ciclo de \textasciitilde 4 s)
+\item com o $p$ efetivo (reduções por pacote) no eixo: inclinação $-0{,}524$
+\end{itemize}
+\end{frame}
+
+\section{Trechos do código}
+
+\begin{frame}[fragile]{Leitura da cwnd pelo kernel (\texttt{cwnd\_monitor.py})}
+\begin{lstlisting}
+# um pedido sock_diag por amostra, sem abrir processo (o ss limitava a 15 Hz)
+self.sock = socket.socket(socket.AF_NETLINK, socket.SOCK_DGRAM, _NETLINK_SOCK_DIAG)
+ext = (1 << (_INET_DIAG_INFO - 1)) | (1 << (_INET_DIAG_CONG - 1))
+req = struct.pack("=BBBxI", socket.AF_INET, socket.IPPROTO_TCP, ext,
+                  1 << _TCP_ESTABLISHED) + sockid
+
+def sample(self):
+    self.sock.send(self.msg)          # pede todos os sockets TCP estabelecidos
+    ...                               # de cada resposta extrai tcp_info:
+                                      # cwnd, ssthresh, srtt, bytes_acked, algoritmo
+\end{lstlisting}
+\small \texttt{\_NETLINK\_SOCK\_DIAG = 4}: a constante não existe no módulo \texttt{socket} do Python.
+\end{frame}
+
+\begin{frame}[fragile]{Métricas e detecção de perdas (\texttt{ig\_metrics.py})}
+\begin{lstlisting}
+def unfairness(x, mu):                       # U = n log(AM/GM)
+    z = np.asarray(x, float) / np.asarray(mu, float)
+    return float(z.size * (np.log(z.mean()) - np.log(z).mean()))
+
+def inefficiency(x, mu, c):                  # I = n (rho - log rho - 1)
+    rho = projected_utilization(x, mu, c)
+    return float(np.size(x) * (rho - np.log(rho) - 1.0))
+
+def detect_backoffs(t, cwnd, ssthresh=None, drop_frac=0.2, timeout_cwnd=2):
+    # 1) reducao = ssthresh mudou e ficou abaixo da cwnd anterior
+    # 2) ou queda continua da cwnd maior que 20% (ssthresh repetido no dente regular)
+    # 3) cwnd <= 2 antes da proxima reducao: timeout
+\end{lstlisting}
+\small Eventos: reduções a até $\Delta = 2$ srtt viram um só evento; 7 testes com \texttt{pytest}.
+\end{frame}
+
+\section{Conclusões}
+
+\begin{frame}{Conclusões}
+\begin{itemize}
+\item Bufferbloat: buffer 5 vezes maior $\Rightarrow$ RTT 4,5 vezes maior, vazão igual
+\item $D_{IS} = U + I$ nos dados com erro de $10^{-15}$
+\item perda sincronizada não muda $U$; perda de um fluxo só muda $U$ por um fator mediano de 7,7
+\item razão por ciclo $0{,}262 \pm 0{,}035$ contra $\beta^2 = 0{,}25$
+\item Reno: $\hat\alpha = 1{,}98$ (1,89--2,09) contra 2
+\item Parte 2 reproduzida em dois ambientes: com a mesma análise, diferenças abaixo de 2\%
+\item Parte 3 conferida por duas implementações independentes
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Próximos passos: bônus}
+\begin{itemize}
+\item CUBIC com 2 fluxos: a contração por ciclo depende de $W_{\max}$, não só de $\beta$
+\item 3 fluxos e buffer menor que o BDP: o que acontece com a sincronização e com $\beta^2$
+\item expoente da lei de escala no CUBIC (RFC 9438 prevê $p^{-3/4}$ na região cúbica)
+\item estimador de sincronização $\hat s$ em função da janela $\Delta$ de agrupamento
+\item repetir os bônus também no ambiente B
+\end{itemize}
+\end{frame}
+
+\end{document}

@@ -1,0 +1,34 @@
+\begin{frame}{Roteiro}
+\begin{enumerate}
+\item Ambiente: Mininet sobre um kernel Linux em modo usuário
+\item Parte 2: bufferbloat e o dente de serra do Reno
+\item Parte 3: aquecimento
+\item Parte 4: decomposição pitagórica
+\item Parte 5: lei de escala janela $\times$ perda
+\item Bônus: B4--B8, B12, B13
+\item Conclusões e próximos passos
+\end{enumerate}
+\vfill
+\small Código, dados e instruções: \texttt{github.com/lcarlosazeredo/trabalho-final-redes-2026-2}
+\end{frame}
+
+\section{Ambiente}
+
+\begin{frame}{Parte 1: o ambiente}
+\begin{itemize}
+\item Máquina: Ubuntu 24.04.5, 4 vCPUs; o kernel do provedor \alert{não tem}
+      \texttt{sch\_netem}, \texttt{sch\_red} nem \texttt{tcp\_scalable}, e não carrega módulos
+\item Solução: compilar o Linux 6.18 como \alert{User-Mode Linux} (UML)
+  \begin{itemize}
+  \item mesmo código de rede do kernel: Reno, CUBIC, netem, HTB, pfifo, RED
+  \item raiz = sistema de arquivos do Ubuntu (\texttt{hostfs}): Mininet 2.3.0, iperf 3.16, Python 3.12
+  \item switch: bridge do Linux (\texttt{--switch lxbr})
+  \end{itemize}
+\item Cuidados
+  \begin{itemize}
+  \item 1 CPU por UML, no máximo 3 rodadas em paralelo; sanidade: vazão total $= C$
+  \item \texttt{ss} como processo era lento (15~Hz): \texttt{cwnd\_monitor.py} passou a ler o
+        kernel por \emph{netlink} (\texttt{sock\_diag}) $\Rightarrow$ volta aos 10~ms
+  \end{itemize}
+\end{itemize}
+\end{frame}
