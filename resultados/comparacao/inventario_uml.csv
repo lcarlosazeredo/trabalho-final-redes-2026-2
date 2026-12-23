@@ -1,0 +1,24 @@
+rodada,parte,topologia,repeticao,commit_registrado,data,n,buffer,perda_pct,monitor_fila,ping
+dados/p2/q100/rep1,2,haltere (dumbbell),1,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:16:28,1,100,0.0,True,True
+dados/p2/q100/rep2,2,haltere (dumbbell),2,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:16:27,1,100,0.0,True,True
+dados/p2/q100/rep3,2,haltere (dumbbell),3,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:20:00,1,100,0.0,True,True
+dados/p2/q20/rep1,2,haltere (dumbbell),1,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:16:26,1,20,0.0,True,True
+dados/p2/q20/rep2,2,haltere (dumbbell),2,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:19:58,1,20,0.0,True,True
+dados/p2/q20/rep3,2,haltere (dumbbell),3,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:20:00,1,20,0.0,True,True
+dados/p4/reno-n2-B100/rep1,4,haltere (dumbbell),1,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:22:58,2,100,0.0,True,False
+dados/p4/reno-n2-B100/rep2,4,haltere (dumbbell),2,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:23:00,2,100,0.0,True,False
+dados/p4/reno-n2-B100/rep3,4,haltere (dumbbell),3,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:23:00,2,100,0.0,True,False
+dados/p4/reno-n2-B100/rep4,4,haltere (dumbbell),4,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:25:58,2,100,0.0,True,False
+dados/p4/reno-n2-B100/rep5,4,haltere (dumbbell),5,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:26:00,2,100,0.0,True,False
+dados/p5/reno-p1e-3/rep1,5,haltere (dumbbell),1,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:29:31,1,2000,0.1,False,False
+dados/p5/reno-p1e-3/rep2,5,haltere (dumbbell),2,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:33:07,1,2000,0.1,False,False
+dados/p5/reno-p1e-3/rep3,5,haltere (dumbbell),3,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:37:20,1,2000,0.1,False,False
+dados/p5/reno-p2e-2/rep1,5,haltere (dumbbell),1,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:30:07,1,2000,2.0,False,False
+dados/p5/reno-p2e-2/rep2,5,haltere (dumbbell),2,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:36:40,1,2000,2.0,False,False
+dados/p5/reno-p2e-2/rep3,5,haltere (dumbbell),3,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:40:14,1,2000,2.0,False,False
+dados/p5/reno-p2e-4/rep1,5,haltere (dumbbell),1,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:26:32,1,2000,0.02,False,False
+dados/p5/reno-p2e-4/rep2,5,haltere (dumbbell),2,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:33:06,1,2000,0.02,False,False
+dados/p5/reno-p2e-4/rep3,5,haltere (dumbbell),3,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:36:40,1,2000,0.02,False,False
+dados/p5/reno-p5e-3/rep1,5,haltere (dumbbell),1,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:29:32,1,2000,0.5,False,False
+dados/p5/reno-p5e-3/rep2,5,haltere (dumbbell),2,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:33:43,1,2000,0.5,False,False
+dados/p5/reno-p5e-3/rep3,5,haltere (dumbbell),3,0c791d920e26c0ba786c99f424a6b2b2b8d2f1ec,2026-12-15T14:40:14,1,2000,0.5,False,False

@@ -1,0 +1,2 @@
+config,rodadas,ciclos_limpos_total,razao_media,razao_media_ic95,razao_geom,razao_geom_ic95,previsao_beta2,frac_eventos_todos,dU_rel_todos_mediana,Udep_sobre_Uant_parcial_mediana,eventos_todos_medivel,eventos_parciais_medivel,soma_antes_media,c_pkts,vazao_total_mbps,erro_identidade_max
+reno-n2-B100,6,84,1.3367,2.7336,0.29289,0.07626,0.25,0.67667,0.077737,4.6758,109,56,132.16,133.33,9.4024,2.4425e-15

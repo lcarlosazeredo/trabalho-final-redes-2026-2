@@ -116,7 +116,7 @@ $q$ & $BDP+q$ & Pico & Vale & Vale/pico & Período mediano por rodada (s)\\
 
 \begin{minipage}[c]{0.57\linewidth}
 \centering
-\includegraphics[width=\linewidth]{../../uml/slides/figuras/ap-p2-serra-ambientes.png}
+\includegraphics[width=\linewidth]{../../graficos/uml/ap-p2-serra-ambientes.png}
 \legenda{\textbf{Figura 3.} Com 100 pacotes, alinhamos a rep1 do UML e a rep3 do WSL2 pela primeira redução detectada após 20 s.}
 \end{minipage}\hfill
 \begin{minipage}[c]{0.4\linewidth}
@@ -253,7 +253,7 @@ Sem filtrar quedas adicionais, a média das rodadas sobe a 0,534447. Entrou um c
 
 \begin{minipage}[c]{0.48\linewidth}
 \centering
-\includegraphics[width=\linewidth]{../../uml/relatorio/figuras/p4-razoes-reno-n2-B100.png}
+\includegraphics[width=\linewidth]{../../graficos/uml/p4-razoes-reno-n2-B100.png}
 \legenda{\textbf{Figura 7.} Cada ponto representa um ciclo do UML. Os traços pretos indicam médias por rodada e a linha vermelha marca a previsão de 0,25.}
 \end{minipage}\hfill
 \begin{minipage}[c]{0.49\linewidth}
@@ -350,20 +350,20 @@ Nos dois ambientes, aumentar o buffer de 20 para 100 pacotes acrescentou cerca d
 Na raiz do projeto, após instalar as dependências do \texttt{README.md}, execute os comandos abaixo. Eles usam os dados fornecidos e dispensam novas coletas.
 {\small
 \begin{verbatim}
-./plot_all.sh --verificar
-./plot_all.sh
+bash plot_all.sh --verificar
+bash plot_all.sh
 python3 -m analises.analisar_p3
 python3 -m analises.ciclos_p4
 python3 -m analises.eventos_p5
 \end{verbatim}
 }
-O segundo comando gera 21 gráficos a partir dos dados brutos do WSL2, incluindo os cinco obrigatórios e o diagrama de Chiu--Jain. Na integração \texttt{3e26768}, os 21 coincidiram pixel a pixel com as referências. Os módulos de ciclos e eventos regravam tabelas em \texttt{resultados/}.
+O segundo comando regenera as oito figuras do relatório a partir das medições dos dois ambientes e confere 12 tabelas de referência. Os módulos de ciclos e eventos regravam tabelas em \texttt{resultados/}.
 
-\destaque{Memórias de cálculo.} Os arquivos \path{relatorio/parte2.md} a \path{relatorio/parte5.md} detalham as contas e os filtros do WSL2. Para o UML, veja as seções em \path{uml/relatorio/secoes/} e as tabelas por rodada em \path{uml/ig_starter/resultados/}.
+\destaque{Memórias de cálculo.} Os arquivos \path{relatorio/parte2.md} a \path{relatorio/parte5.md} detalham as contas e os filtros do WSL2. Para o UML, veja as seções em \path{uml/relatorio/secoes/} e as tabelas por rodada em \path{resultados/comparacao/reno/}.
 
 Para novas medições, em um clone com Mininet configurado, execute separadamente \texttt{sudo ./run\_p2.sh}, \texttt{sudo ./run\_p4.sh} e \texttt{sudo ./run\_p5.sh}. A opção \texttt{--verificar} confere o ambiente. As coletas originais das Partes 4 e 5 registram os commits \texttt{cf096c3} e \texttt{9a4f5fe}.
 
-\destaque{Limites da reprodução no UML.} Preservamos o código, as figuras e as tabelas por rodada. Sem os dados brutos do UML, não é possível refazer a análise desde a coleta original. A figura 7 pode ser traçada a partir de \texttt{p4\_ciclos.csv}. A figura 3 é a original da apresentação. Para regenerá-la, falta a rep1 do UML com 100 pacotes. O README descreve os dois procedimentos.
+\destaque{Dados do UML.} Incluímos em \path{uml/ig_starter/dados/} as 23 rodadas Reno das Partes 2, 4 e 5. Os metadados registram a carga média final, sem série de CPU. Preservamos o identificador de coleta \texttt{0c791d9}, ausente do histórico consultado. Reproduzimos as análises com o código de \texttt{824894e}.
 
 {\small
 \begin{verbatim}
@@ -373,7 +373,7 @@ Para novas medições, em um clone com Mininet configurado, execute separadament
 }
 \input{contribuicao.tex}
 
-\destaque{Uso de inteligência artificial.} Utilizamos o ChatGPT e o Codex, da OpenAI, como apoio à escrita e à revisão de código, à interpretação das saídas dos experimentos e à redação e organização do relatório.
+\destaque{Uso de inteligência artificial.} Utilizamos o Codex, da OpenAI, e o Claude, da Anthropic, como apoio à escrita e à revisão de código, à interpretação das saídas dos experimentos e à redação e organização do relatório.
 
 \questao{Referências}
 {\small

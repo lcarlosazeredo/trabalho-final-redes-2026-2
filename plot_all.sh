@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenera as figuras de lcarlos a partir dos dados originais, sem Mininet.
+# Regenera as figuras WSL2 e UML a partir dos dados originais, sem Mininet.
 # ./plot_all.sh --verificar
 # ./plot_all.sh                      # saída em uma nova pasta temporária
 # ./plot_all.sh --saida ~/figuras-redes  # pasta nova, escolhida pelo usuário
@@ -79,8 +79,10 @@ if faltando:
     erro("arquivos ausentes ou vazios:\n" + "\n".join(faltando))
 for caminho in codigos:
     compile(caminho.read_bytes(), str(caminho), "exec")
-print(f"[OK] Dependências, sintaxe e arquivos de {len(rodadas)} rodadas conferidos.")
-print(f"Figuras previstas: {len(esperados)} (Parte 2: 8, Parte 4: 11, Parte 5: 2)")
+print(f"[OK] WSL2: dependências, sintaxe e arquivos de {len(rodadas)} rodadas conferidos.")
+print(f"Figuras WSL2 previstas: {len(esperados)} (Parte 2: 8, Parte 4: 11, Parte 5: 2)")
+from analises import reproduzir_uml
+arquivos_uml = reproduzir_uml.verificar()
 if args.verificar:
     sys.exit(0)
 
@@ -156,5 +158,6 @@ for nome in diferentes:
     print(f"Revisar diferença visual: {nome}")
 for nome in ausentes:
     print(f"Sem PNG original para comparação: {nome}")
+reproduzir_uml.reproduzir(saida, arquivos_uml, log)
 print(f"Registro da execução: {log}")
 PY

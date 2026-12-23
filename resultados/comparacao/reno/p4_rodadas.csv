@@ -1,0 +1,6 @@
+config,rep,n,cc,c_pkts,delta_s,erro_identidade,eventos,eventos_pos_ss,frac_eventos_todos,eventos_todos_medivel,eventos_parciais_medivel,dU_rel_todos_mediana,Udep_sobre_Uant_parcial_mediana,soma_antes_media,w_bar,piso_U,ciclos_limpos,razao_media,razao_geom,vazao_total_mbps,load_fim
+reno-n2-B100,rep1,2,reno,133.33,0.26432,2.2204e-15,38,37,0.75676,16,6,0.10738,5.3512,134.76,53.367,8.778e-05,13,0.30613,0.28867,9.5378,1.6626
+reno-n2-B100,rep2,2,reno,133.33,0.26478,2.4425e-15,38,37,0.75676,19,6,0.093373,5.8761,134.65,53.373,8.7762e-05,15,0.23771,0.23434,9.5351,2.0249
+reno-n2-B100,rep3,2,reno,133.33,0.26425,2.4425e-15,38,37,0.72973,13,5,0.17332,0.11406,134.73,53.406,8.7653e-05,9,0.27347,0.26192,9.5415,2.5571
+reno-n2-B100,rep4,2,reno,133.33,0.26509,2.4425e-15,38,37,0.75676,18,5,0.11922,13.988,134.57,53.41,8.7637e-05,15,0.23833,0.23427,9.5309,1.6147
+reno-n2-B100,rep5,2,reno,133.33,0.26637,2.4425e-15,39,38,0.68421,19,10,0.093373,13.261,134.61,53.686,8.6738e-05,17,0.25614,0.25441,9.5463,2.0718
