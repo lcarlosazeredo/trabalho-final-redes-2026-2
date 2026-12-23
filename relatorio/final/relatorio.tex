@@ -1,0 +1,384 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern,amsmath,amssymb,booktabs,graphicx,xcolor,fancyhdr}
+\usepackage[a4paper,left=21mm,right=21mm,top=23mm,bottom=22mm,headheight=15pt]{geometry}
+\usepackage{microtype}
+\usepackage{hyperref}
+\definecolor{tinta}{HTML}{173650}
+\definecolor{verde}{HTML}{006459}
+\hypersetup{colorlinks=true,urlcolor=verde,linkcolor=verde,
+ pdftitle={Bufferbloat e a geometria da informação do AIMD},
+ pdfauthor={Bárbara Barsi Duarte Batista da Silva e Carlos Vítor Lopes Azeredo}}
+\urlstyle{same}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\sffamily\color{tinta}IC/UFRJ \quad Redes de Computadores}
+\fancyhead[R]{\footnotesize\sffamily\color{tinta}Trabalho final \enspace 2026.2}
+\fancyfoot[L]{\footnotesize\sffamily\color{verde}TCP Reno \quad Mininet em UML e WSL2}
+\fancyfoot[R]{\footnotesize\sffamily\thepage}
+\setlength{\parindent}{0pt}
+\linespread{1.055}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.14}
+\raggedbottom
+\newcommand{\titulo}[1]{{\Large\bfseries\sffamily\color{tinta}#1\par}\smallskip}
+\newcommand{\questao}[1]{\par\medskip{\large\bfseries\sffamily\color{verde}#1\par}}
+\newcommand{\destaque}[1]{\textcolor{verde}{\textbf{#1}}}
+\newcommand{\legenda}[1]{{\footnotesize\sffamily\color{tinta}#1\par}}
+\newcommand{\figura}[3]{{\centering\includegraphics[width=\linewidth,height=#1,keepaspectratio]{../../graficos/#2}\par}\legenda{#3}}
+\newcommand{\dis}{D_{\mathrm{IS}}}
+\begin{document}
+
+{\sffamily\bfseries\color{tinta}\fontsize{24}{28}\selectfont
+Bufferbloat e a geometria\\da informação do AIMD\par}
+{\large\sffamily Bárbara Barsi Duarte Batista da Silva\\Carlos Vítor Lopes Azeredo\par}
+\url{https://github.com/lcarlosazeredo/trabalho-final-redes-2026-2}
+
+\medskip
+\destaque{Quanto se ganha ao aumentar o buffer?}
+Com um fluxo Reno, elevar a fila de 20 para 100 pacotes multiplicou o RTT por cerca de 4,5 nos dois ambientes. A vazão útil mudou menos de 0,2\% em cada um, quando aplicamos o mesmo recorte às duas séries. Para entender como o TCP divide a capacidade, passamos a dois fluxos. Medimos separadamente a desigualdade entre as janelas e a distância até a utilização ideal. Por fim, introduzimos perdas aleatórias e estimamos a resposta da janela média à probabilidade de perda.
+
+\questao{1. Dois ambientes de medição}
+Optamos por realizar os experimentos obrigatórios de forma independente em dois ambientes. Cada integrante configurou o seu ambiente, executou as medições e desenvolveu as próprias rotinas de análise a partir do código da disciplina. Nosso objetivo foi verificar a consistência dos resultados, identificar limitações de cada ambiente e avaliar como as escolhas metodológicas influenciam as conclusões. Na Parte 2, por exemplo, aplicamos o mesmo procedimento às duas séries para avaliar o efeito do recorte temporal.
+
+Nos dois ambientes, executamos o Mininet 2.3.0 com iperf3 3.16 e Python 3.12.3. A topologia em haltere liga os emissores ao receptor por dois switches. O gargalo fica na saída de $s_1$ em direção a $s_2$. Nos experimentos principais, os emissores usam o TCP Reno do kernel Linux. Desativamos o salvamento de métricas TCP entre conexões com \texttt{tcp\_no\_metrics\_save=1}.
+
+{\centering\small
+\begin{tabular}{@{}p{0.19\linewidth}p{0.36\linewidth}p{0.37\linewidth}@{}}
+\toprule
+& \textbf{Linux em modo usuário (UML)} & \textbf{WSL2}\\
+\midrule
+Host & Xeon de 2,3 GHz, 4 vCPUs e 15 GB de RAM & Intel Core i5-7200U, 2 núcleos, 4 threads e 8 GB de RAM\\ Plataforma & Ubuntu 24.04.5, Linux 6.18 compilado em modo usuário & Ubuntu 24.04.3, kernel 6.18.58.1 da Microsoft\\
+Execução & Uma CPU e 1,5 GB por instância, até três instâncias simultâneas & Quatro CPUs lógicas e 3,8 GiB no WSL2, uma rodada por vez\\
+Switch & Bridge do Linux (\texttt{lxbr}) & Open vSwitch (\texttt{ovsbr})\\
+Janela TCP & Netlink, via \texttt{sock\_diag} & \texttt{ss -tin} em cada emissor\\
+\bottomrule
+\end{tabular}\par}
+
+\destaque{Instrumentação.} No servidor, o kernel não carregava os módulos necessários à emulação de atraso e perda. O UML permitiu incluir esses recursos. Como iniciar um processo \texttt{ss} por amostra limitava a frequência a cerca de 15 Hz, consultamos diretamente o kernel por Netlink. A mediana dos intervalos da janela voltou a 10 ms. A fila, lida com \texttt{tc}, foi amostrada a cerca de 80 ms no UML. No WSL2 configuramos 10 ms para ambas as séries.
+
+\destaque{Relógio.} No WSL2, saltos de aproximadamente 0,6 s coincidiam com correções de horário quando Hyper-V e \texttt{systemd-timesyncd} estavam ativos. Mantivemos a sincronização do Hyper-V e desativamos o serviço no Linux. Os saltos periódicos desapareceram. Registramos separadamente as lacunas esporádicas de coleta.
+
+\destaque{Origem dos resultados.} As figuras 1, 2, 4 a 6 e 8 usam as medições do WSL2. A figura 3 compara os dois ambientes e a figura 7 mostra os ciclos no UML. Como a plataforma e a instrumentação mudaram juntas, não podemos atribuir as diferenças a um único componente.
+
+\clearpage
+\titulo{2. Bufferbloat e o dente de serra do Reno}
+\questao{2.1. Onde ficam a fila e o atraso?}
+Um emissor transmite por 200 s. Em \texttt{s1-eth2}, o HTB limita o gargalo a 1,5 Mb/s e a fila \texttt{pfifo} descarta chegadas quando os $q$ lugares estão ocupados. Em \texttt{h1-eth0}, o \texttt{netem} aplica os 20 ms de propagação na saída do emissor. Como os dispositivos virtuais compartilham o kernel, pacotes enfileirados no roteador podem continuar contabilizados no socket de origem. O \texttt{netem} no emissor desvincula o pacote do socket ao enfileirá-lo. Isso evita que o TCP Small Queues limite prematuramente o envio e impeça o enchimento da fila.
+
+\noindent
+\begin{minipage}[t]{0.49\linewidth}
+\figura{7.5cm}{p2/p2-q20.png}{\textbf{Figura 1.} 20 pacotes, rep2. A janela recupera o pico em ciclos curtos.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\figura{7.5cm}{p2/p2-q100.png}{\textbf{Figura 2.} 100 pacotes, rep4. O RTT acompanha a subida gradual da fila.}
+\end{minipage}
+
+\questao{2.2. Quanto do RTT vem da fila?}
+Usamos os pings a 10 Hz. A tabela inclui todas as respostas de cada rodada selecionada. O desvio padrão amostral descreve a variação do RTT dentro da rodada.
+
+{\centering\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$q$ & Rodada & Respostas & RTT médio (ms) & Desvio (ms) & Fila média (pacotes)\\
+\midrule
+20 & 1 & 1.971 & 133,1 & 39,7 & 14,42\\
+20 & 2 & 1.973 & 132,5 & 27,5 & 14,52\\
+100 & 3 & 2.000 & 593,6 & 126,8 & 75,57\\
+100 & 4 & 2.003 & 591,1 & 127,0 & 75,55\\
+\bottomrule
+\end{tabular}\par}
+
+Com $Q$ bytes aguardando transmissão e $C$ em bits/s, estimamos
+$RTT\simeq RTT_{\mathrm{prop}}+8Q/C$ em segundos.
+Um pacote de 1.500 bytes acrescenta 8 ms. Nas figuras 1 e 2, multiplicar a fila média por 8 ms e somar 20 ms dá 136,16 e 624,39 ms. Usando os volumes médios registrados, 20.419 e 106.352 bytes, obtemos 128,90 e 587,21 ms. O volume em bytes leva em conta o tamanho real dos pacotes, inclusive os pings. O erro no buffer maior cai de 5,63\% para 0,66\%.
+
+\destaque{Seleção.} As duas primeiras rodadas com 100 pacotes, anteriores à correção do relógio, foram preservadas para diagnóstico e excluídas da comparação. Na primeira com 20 pacotes, mantivemos um pico isolado de 1.023 ms coincidente com lacunas nas outras séries. Ele ajuda a explicar o desvio maior.
+
+\clearpage
+
+\questao{2.3. Quanto a janela cai após uma perda?}
+O produto banda-atraso é $BDP=1{,}5\cdot10^6\cdot0{,}020/12\,000=2{,}5$.
+O pico previsto é $BDP+q$.
+O Reno retém $\beta=1/2$. As duas rodadas WSL2 por buffer tiveram as mesmas medianas de pico e vale.
+
+{\centering\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$q$ & $BDP+q$ & Pico & Vale & Vale/pico & Período mediano por rodada (s)\\
+\midrule
+20 & 22,5 & 22 & 11 & 0,50 & 1,62 e 1,62\\
+100 & 102,5 & 96 & 48 & 0,50 & 29,04 e 28,65\\
+\bottomrule
+\end{tabular}\par}
+
+\begin{minipage}[c]{0.57\linewidth}
+\centering
+\includegraphics[width=\linewidth]{../../uml/slides/figuras/ap-p2-serra-ambientes.png}
+\legenda{\textbf{Figura 3.} Com 100 pacotes, alinhamos a rep1 do UML e a rep3 do WSL2 pela primeira redução detectada após 20 s.}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.4\linewidth}
+Os picos ficaram 2,22\% e 6,34\% abaixo do previsto. A janela é inteira e os pings também ocupam a fila. Detectamos 114 pares pico--vale por rodada com 20 pacotes e seis com 100.
+
+\destaque{Após o alinhamento,} os picos seguintes quase coincidem. Esse resultado indica que os períodos são semelhantes mesmo após vários ciclos.
+\end{minipage}
+
+\questao{2.4. Quando um buffer maior deixa de ajudar?}
+Para manter o enlace ocupado após o corte, $(BDP+q)/2\geq BDP$, logo $q\geq BDP$. O modelo prevê pelo menos três pacotes. De 10 a 199 s, os mínimos foram dois pacotes na fila pequena e 46 na grande. Ambas permaneceram ocupadas nas amostras. Sem testar buffers próximos de três, não confirmamos o mínimo experimental.
+
+\destaque{Comparação com o mesmo método.} Repetimos o processamento nos dois ambientes a partir de 20 s. Para o RTT, terminamos um segundo antes da última amostra do fluxo. Para a vazão, usamos os bytes confirmados desde os 20 s. A tabela mostra médias de três rodadas UML e duas WSL2 por tamanho de fila.
+
+{\centering\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.22}
+% Escala horizontal comum aos dois buffers. Um ponto percentual ocupa 25 pt.
+\newdimen\largurabarra
+\newcommand{\variacao}[1]{%
+  \largurabarra=#1pt\relax\multiply\largurabarra by 25\relax
+  \makebox[14mm][r]{\ifdim #1pt<0pt\textcolor{verde}{\rule{-\largurabarra}{1.55mm}}\fi}%
+  \textcolor{tinta!50}{\rule[-0.65mm]{0.35pt}{2.9mm}}%
+  \makebox[14mm][l]{\ifdim #1pt>0pt\textcolor{verde}{\rule{\largurabarra}{1.55mm}}\fi}}
+\begin{tabular}{@{}lrrcr@{\hspace{4mm}}rrcr@{}}
+\toprule
+ & \multicolumn{4}{c}{\textbf{20 pacotes}} & \multicolumn{4}{c}{\textbf{100 pacotes}}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Métrica & UML & WSL2 & \multicolumn{2}{c}{Variação (\%)} & UML & WSL2 & \multicolumn{2}{c}{Variação (\%)}\\
+\midrule
+RTT (ms) & 133,64 & 134,14 & \variacao{0.37} & $+0{,}37$ & 603,77 & 602,72 & \variacao{-0.17} & $-0{,}17$\\
+Fila (pacotes) & 14,64 & 14,63 & \variacao{-0.08} & $-0{,}08$ & 77,25 & 76,90 & \variacao{-0.45} & $-0{,}45$\\
+Vazão (Mb/s) & 1,4265 & 1,4228 & \variacao{-0.26} & $-0{,}26$ & 1,4269 & 1,4251 & \variacao{-0.13} & $-0{,}13$\\
+Pico (pacotes) & 22,06 & 22,00 & \variacao{-0.29} & $-0{,}29$ & 96,00 & 95,67 & \variacao{-0.35} & $-0{,}35$\\
+Vale/pico & 0,4976 & 0,4983 & \variacao{0.14} & $+0{,}14$ & 0,4988 & 0,4982 & \variacao{-0.12} & $-0{,}12$\\
+Período (s) & 1,6796 & 1,6562 & \variacao{-1.39} & $-1{,}39$ & 28,785 & 28,750 & \variacao{-0.12} & $-0{,}12$\\
+\bottomrule
+\end{tabular}\par}
+\legenda{As barras mostram a diferença percentual do WSL2 em relação ao UML, com a mesma escala nas duas colunas. À esquerda do zero, a média no WSL2 foi menor. Calculamos as diferenças antes de arredondar os valores de comparacao\_p2.csv.}
+
+A maior diferença foi de 1,39\% no período com 20 pacotes. Aqui usamos médias, e em 2.3, medianas.
+
+Na rep4 com 100 pacotes, o recorte inicial elevou a média de 591,11 para 598,64 ms. Ao excluir também o segundo final, com a fila em drenagem, a média chegou a 601,63 ms. Com o mesmo método, os ambientes diferem em apenas 1,05 ms nessa configuração. A fila adicional aumenta o tempo de espera em um enlace que já transmite continuamente.
+
+\questao{3.1. Injustiça e ineficiência}
+Para $c=10$ e pesos iguais, $x^\star=(5,5)$. Usamos $U=2\ln(AM/GM)$ e $I=2(\rho-\ln\rho-1)$, com $\rho=(x_1+x_2)/c$. Para $(8,2)$, $AM=5$, $GM=4$, $U=0{,}446287$ e $I=0$. Para $(4,1)$, as médias caem a 2,5 e 2. Assim, $U$ permanece igual e $I$ sobe para $0{,}386294$. O cálculo direto em \texttt{ig\_metrics.py} deu $\dis=0{,}446287$ e $0{,}832581$, respectivamente, em acordo com $U+I$. Como ambas as médias são multiplicadas por $\lambda>0$, sua razão se conserva e $U(\lambda x)=U(x)$.
+
+\clearpage
+\titulo{Da divisão justa à competição entre fluxos}
+\questao{3.2. Por que a razão entre picos se aproxima de um quarto?}
+Para $x=(1+u,1-u)$, com $|u|<1$, a média aritmética vale 1 e a geométrica vale $\sqrt{1-u^2}$. Logo,
+\[
+ U(u)=-\ln(1-u^2)=u^2+\tfrac12u^4+O(u^6).
+\]
+Entre dois picos de mesma soma, o corte simultâneo por $\beta$ reduz a diferença entre as janelas por esse fator. O crescimento aditivo igual preserva essa nova diferença até a soma voltar ao valor inicial. Assim, $u_{m+1}=\beta u_m$ e, perto da divisão justa, $U_{m+1}/U_m\to\beta^2$.
+
+{\centering\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$u$ & $u^2$ & $U(u)$ & $U(u/2)$ & $U(u/2)/U(u)$\\
+\midrule
+0,20 & 0,0400 & 0,040822 & 0,010050 & 0,246199\\
+0,10 & 0,0100 & 0,010050 & 0,002503 & 0,249059\\
+0,05 & 0,0025 & 0,002503 & 0,000625 & 0,249765\\
+\bottomrule
+\end{tabular}\par}
+
+\questao{4.1. Dois fluxos disputam o mesmo gargalo}
+Usamos dois fluxos Reno com RTT de propagação de 40 ms, capacidade de 10 Mb/s e fila \texttt{pfifo} de 100 pacotes em \texttt{s1-eth3}. O primeiro começou sozinho. Iniciamos o segundo 15 s depois e mantivemos os dois por mais 150 s. As figuras 4 a 6 mostram a rep4 do WSL2.
+
+\figura{6.4cm}{p4/p4-cwnd-reno-n2-B100.png}{\textbf{Figura 4.} Janelas ao longo do tempo. A linha vertical marca a entrada programada do segundo fluxo. As marcas vermelhas representam 139 amostras com novos descartes, que somaram 326 pacotes na rodada.}
+
+\medskip
+\begin{minipage}[c]{0.51\linewidth}
+\figura{7.1cm}{p4/p4-chiu-jain-primeiros-ciclos.png}{\textbf{Figura 5.} Diagrama de Chiu--Jain nos primeiros 20 s de competição. A cor indica o instante da amostra.}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.46\linewidth}
+\destaque{Como ler a trajetória.} Cada ponto registra as duas janelas. O primeiro par, $(121,10)$, soma 131 pacotes, perto da reta de eficiência $x_1+x_2=c$, mas longe da reta justa $x_1=x_2$.
+
+Os trechos diagonais mostram crescimento conjunto. Nos trechos horizontais ou verticais apenas uma janela mudou entre amostras. Os degraus refletem janelas inteiras e leituras defasadas. Os picos se aproximam da interseção das retas, embora cortes individuais possam afastá-los novamente.
+\end{minipage}
+
+\clearpage
+\titulo{4. Decomposição pitagórica do AIMD}
+\questao{4.2. Quanto da divergência se deve à injustiça?}
+Para pacotes de 1.500 bytes, $BDP=10^7\cdot0{,}040/12\,000=33{,}33$ pacotes. A capacidade em janelas é $c=BDP+B=133{,}33$. Com RTTs iguais, $\mu=(1,1)$ e o ótimo é $x^\star=(66{,}67,66{,}67)$. Na última amostra antes da reação inicial de cada um dos 37 eventos, a soma média foi 135,54 pacotes, 1,66\% acima de $c$. O descarte no gargalo antecede a reação do emissor, que usamos como aproximação.
+
+Em uma grade de 10 ms, usamos a observação mais recente de cada fluxo, de 15,59 a 165 s. Para $r_i=x_i/x_i^\star$, calculamos a divergência diretamente e comparamos os dois lados da igualdade
+\[
+ \dis(x\Vert x^\star)=\sum_{i=1}^{2}(r_i-\ln r_i-1)
+ =\underbrace{2\ln\frac{x_1+x_2}{2\sqrt{x_1x_2}}}_{U(x)}
+ +\underbrace{2(\rho-\ln\rho-1)}_{I(x)},\qquad \rho=\frac{x_1+x_2}{c}.
+\]
+\figura{7.6cm}{p4/p4-decomp-reno-n2-B100.png}{\textbf{Figura 6.} Decomposição da divergência no tempo. A faixa inferior marca os zeros de $U$, que não têm representação na escala logarítmica.}
+
+Nos 14.941 instantes, as médias de $U$, $I$ e $\dis$ foram 0,035727, 0,083431 e 0,119158. O erro absoluto máximo da identidade foi $2{,}22\cdot10^{-15}$. As janelas coincidiram em 2.505 amostras (16,77\%), equivalentes a 25,05 s acumulados. Mesmo com divisão justa, $I$ oscila porque a soma cai a cada redução.
+
+\questao{4.3. O corte multiplicativo preserva a injustiça?}
+O Linux pode distribuir a redução ao longo de cerca de um RTT (PRR, RFC 6937). Em \texttt{detect\_backoffs}, agrupamos quedas e patamares até a janela voltar a crescer. Exigimos queda líquida com mudança de \texttt{ssthresh} ou, sem mudança do limiar, queda acumulada superior a 20\%. Nenhuma queda para um ou dois pacotes indicou possível \emph{timeout} nas cinco rodadas. Agrupamos reações até 250 ms após a primeira, cerca de dois RTTs suavizados medianos.
+
+Comparamos $U$ antes da primeira reação e ao fim da última redução do grupo. Na rep4 houve 35 reduções por fluxo. Três precederam a competição. Os 67 sinais restantes formaram 37 eventos. Dos 30 conjuntos, 20 preservaram $U$ com tolerância de $10^{-10}$, cinco elevaram $U$ e cinco o reduziram. Nos sete individuais, $U$ aumentou.
+
+\destaque{Um corte em números.} No evento 3, de 24,99 a 25,20 s, $(82,54)$ passou a $(41,27)$. O corte comum preservou $U=0{,}043312$. Já $\rho$ caiu de 1,02 para 0,51 e $I$ subiu de 0,000395 para 0,366689. No evento 2, o par $(95,41)$ passou a $(48,20)$. Os cortes ligeiramente diferentes elevaram $U$ de 0,171566 para 0,185788. No evento 21, $(67,67)$ passou a $(68,33)$ e $U$ saltou de zero para 0,127931.
+
+\destaque{UML.} Com tolerância de dois RTTs suavizados, 73,68\% dos eventos foram conjuntos, em média por rodada. Nas reduções individuais com $U$ inicial acima do piso de análise, a média das medianas por rodada de $U_{\mathrm{depois}}/U_{\mathrm{antes}}$ foi 7,72. Esse fator só descreve os eventos selecionados.
+
+\clearpage
+\titulo{4.4. A contração entre picos consecutivos}
+Calculamos $R_m=U_{m+1}/U_m$ nos instantes anteriores a duas reações consecutivas. A razão inclui o crescimento aditivo que ocorre entre os cortes.
+
+
+No WSL2, analisamos as repetições 2 a 6. A rep1 ficou como piloto por falta do registro de CPU. Dos 198 eventos formados por 331 sinais, 132 atingiram os dois fluxos e 66 apenas um.\par
+
+{\centering\small
+\begin{tabular}{@{}crrrrr@{}}
+\toprule
+Rodada & CPU média & Vazão útil (Mb/s) & Conjuntos/total & Ciclos aceitos & Média de $R_m$\\
+\midrule
+2 & 41,71\% & 9,4424 & 25/40 & 13 & 0,282750\\
+3 & 44,00\% & 9,1611 & 26/41 & 14 & 0,303579\\
+4 & 39,31\% & 9,5056 & 30/37 & 16 & 0,240131\\
+5 & 43,07\% & 9,4113 & 25/41 & 21 & 0,267302\\
+6 & 42,86\% & 9,3715 & 26/39 & 13 & 0,308520\\
+\bottomrule
+\end{tabular}\par}
+
+Dos 193 ciclos, retiramos cinco iniciais por causa do \emph{slow start}, 64 sem corte conjunto inicial, dois com queda adicional e 45 próximos do piso. Restaram \textbf{77 ciclos}. Excluímos pelo piso se $U\leq 10/(x_1+x_2)^2$ em qualquer extremo. Perto da igualdade, um pacote de diferença produz $U$ da ordem de $1/(x_1+x_2)^2$, tornando a razão sensível ao arredondamento.
+
+\destaque{Controle.} CPU média de 42,19\%, máximo por CPU lógica de 62,63\% e vazão média de 9,3784 Mb/s (93,78\% do gargalo) de 16 a 165 s. Apenas a rep2 teve intervalos acima de 100 ms, três no primeiro fluxo e um na fila, até 165,2 ms. Nenhum ciclo adicional foi excluído por lacunas.
+
+\questao{Resultado e sensibilidade aos critérios}
+Os 77 ciclos têm média de 0,277819. Para dar o mesmo peso a cada execução, usamos as cinco médias de rodada ($s=0{,}027958$). O IC de 95\% é $\bar R\pm t_{0{,}975}(4)\,s/\sqrt 5=0{,}280456\pm0{,}034715$, de 0,245742 a 0,315171. Ele inclui $\beta^2=0{,}25$. Com tolerâncias de 200 e 300 ms, as estimativas foram 0,280946 e 0,280456. Ao reduzir o multiplicador do piso de dez para quatro, obtivemos 0,274861 em 94 ciclos.
+
+Sem filtrar quedas adicionais, a média das rodadas sobe a 0,534447. Entrou um ciclo com razão 18,09 na rep6. A segunda queda alterou a proporção das janelas antes da recuperação esperada. Essa sensibilidade limita a conclusão aos ciclos que seguem as hipóteses do modelo.
+
+\begin{minipage}[c]{0.48\linewidth}
+\centering
+\includegraphics[width=\linewidth]{../../uml/relatorio/figuras/p4-razoes-reno-n2-B100.png}
+\legenda{\textbf{Figura 7.} Cada ponto representa um ciclo do UML. Os traços pretos indicam médias por rodada e a linha vermelha marca a previsão de 0,25.}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.49\linewidth}
+\destaque{Comparação com UML.} Nas cinco rodadas, 69 ciclos deram $0{,}26236\pm0{,}03547$ (IC de 95\%). A média da rep1 chegou a 0,306, influenciada por um ciclo com razão de 0,649. A previsão descreve a tendência perto da divisão justa, com variação entre ciclos.
+
+No UML, a vazão média foi 9,5383 Mb/s e a soma média das janelas antes das reduções foi 134,66 pacotes. Os dois ICs incluem 0,25. Os detectores e os filtros diferem entre ambientes.
+\end{minipage}
+
+\destaque{Por que apresentamos 84 ciclos?} Na apresentação (pág.~26), aplicamos o detector UML aos dois ambientes e calculamos a média geométrica em cada rodada. A média delas foi $0{,}255\pm0{,}028$ no UML (69 ciclos) e $0{,}293\pm0{,}076$ no WSL2 (84 ciclos). Retirar a rep1 do WSL2 reduz 84 a 71. A classificação própria do WSL2 selecionou 77 nas mesmas cinco rodadas. Na rep6, o intervalo encerrado já na segunda queda deu razão próxima de 83 nos slides. Ao medir até o pico posterior, obtivemos 18,09.
+
+\clearpage
+\titulo{5. Leis de escala da janela com a perda}
+\questao{5.1. Como a janela média varia com a perda?}
+Usamos um fluxo Reno, RTT de propagação de 100 ms, gargalo de 50 Mb/s e limite de 2.000 pacotes. Em \texttt{s1-eth2}, configuramos a perda aleatória por pacote com \texttt{netem}. A previsão de Mathis é $1{,}22/\sqrt{p}$. O argumento \texttt{--loss} recebe $100p$ em porcentagem. Para $p=0{,}0002$, por exemplo, passamos 0,02.
+
+Fizemos cinco repetições de 200 s por configuração no WSL2. Em cada rodada, calculamos a média amostral da janela no intervalo $20\leq t<200$ s. Cada repetição teve o mesmo peso na média do ponto. As barras de erro usam a distribuição $t$ com quatro graus de liberdade.
+
+{\centering\small
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+$p$ & Média UML & Média WSL2 & Desvio & IC de 95\% & Mathis & Erro\\
+\midrule
+0,0002 & 87,25 & 89,7650 & 7,2957 & 80,7062 a 98,8238 & 86,2670 & 4,05\%\\
+0,001 & 39,92 & 39,3714 & 2,3362 & 36,4706 a 42,2722 & 38,5798 & 2,05\%\\
+0,005 & 18,14 & 17,7558 & 0,5299 & 17,0978 a 18,4138 & 17,2534 & 2,91\%\\
+0,02 & 8,43 & 8,5458 & 0,3946 & 8,0558 a 9,0358 & 8,6267 & 0,94\%\\
+\bottomrule
+\end{tabular}\par}
+
+\legenda{Janelas em pacotes. O desvio, o intervalo e o erro frente à previsão de Mathis referem-se ao WSL2. No UML, a média usa três rodadas por ponto e o trecho de 20 s até o fim do registro.}
+\figura{7.6cm}{p5/p5-scaling.png}{\textbf{Figura 8.} Janela média e probabilidade de perda em escala logarítmica. A previsão de Mathis cai dentro dos quatro intervalos pontuais. A maior diferença relativa ocorre na menor perda.}
+
+\destaque{Ajuste do expoente.} Para $\bar W=Kp^{-1/\alpha}$, ajustamos por mínimos quadrados os quatro pares $(\ln p,\ln\bar W)$, um por configuração. Obtivemos
+\[
+ \ln\bar W=0{,}164177-0{,}508851\ln p,\qquad
+ K=1{,}178423,\qquad R^2=0{,}999871.
+\]
+A inclinação $b$ tem erro padrão 0,004089. Com dois graus de liberdade residuais, o IC de 95\% de $b$ vai de $-0{,}526445$ a $-0{,}491256$. Aplicando $-1/b$ aos extremos, obtemos \textbf{$\hat\alpha=1{,}9652$ com IC de 95\% de 1,8995 a 2,0356}. O erro relativo ao expoente 2 é 1,74\%. O intervalo depende das hipóteses da regressão e de apenas quatro pontos.
+
+\destaque{Comparação com UML.} O ajuste sobre as 12 rodadas individuais do Reno no UML resultou em $\hat\alpha=1{,}9841$, com IC de 95\% de 1,8891 a 2,0893. Ao ajustar as quatro médias UML, como no WSL2, obtemos 1,9800 (IC de 95\% de 1,8159 a 2,1768). Os três intervalos incluem 2. Ao multiplicar a perda por 100, a janela média no WSL2 caiu por um fator de 10,50, próximo do fator 10 previsto.
+
+\clearpage
+\titulo{5.2. Eventos de perda, duração e precisão}
+\questao{Por que retirar os primeiros 20 segundos?}
+No início, a janela cresce rapidamente em \emph{slow start}. Na primeira rodada com $p=0{,}0002$, a fila atingiu 2.000 pacotes e houve 794 descartes antes de 20 s. Nos 180 s seguintes, a fila chegou a apenas 15 pacotes e registramos 32 descartes. Incluir o início misturaria perdas associadas ao enchimento da fila com a perda aleatória que pretendemos estudar.
+
+O BDP é de aproximadamente 417 pacotes. Após o transiente, a maior fila observada nas 20 rodadas foi de 80 pacotes, 4\% do limite. A fila pouco ocupada e a vazão útil abaixo de 50 Mb/s são coerentes com janelas limitadas pela perda induzida.
+
+\questao{Como contar duas quedas sem recuperação entre elas?}
+Um descarte é uma ocorrência na fila. Um evento é uma reação detectada no emissor, que pode responder a vários descartes de uma vez. O detector da Parte 4 agrupava quedas sucessivas enquanto a janela não voltasse a crescer. Na primeira rodada de menor perda, contou 30 eventos. Duas sequências explicam por que a contagem revisada chega a 32.
+
+{\centering\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Inícios das quedas (s) & Janela (pacotes) & Novos limiares\\
+\midrule
+50,5882 e 50,6983 & $160\to80\to40$ & $80\to40$\\
+115,5860 e 115,7460 & $88\to44\to22$ & $44\to22$\\
+\bottomrule
+\end{tabular}\par}
+
+Se a janela já alcançou ou ficou abaixo do limiar anterior, uma nova queda simultânea da janela e do limiar inicia outro evento. Uma queda de mais de dois segmentos para no máximo dois entra uma única vez no total, como possível \emph{timeout}. É uma classificação aproximada, pois um corte comum de quatro para dois também satisfaz o critério.
+
+{\centering\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$p$ & Descartes & Eventos & Possíveis \emph{timeouts} & Eventos/rodada & Vazão (Mb/s)\\
+\midrule
+0,0002 & 166 & 163 & 0 & 32,6 & 10,331\\
+0,001 & 376 & 350 & 0 & 70,0 & 4,508\\
+0,005 & 768 & 679 & 1 & 135,8 & 2,011\\
+0,02 & 1.448 & 1.125 & 87 & 225,0 & 0,934\\
+\bottomrule
+\end{tabular}\par}
+\legenda{Contagens acumuladas em cinco rodadas por ponto após o transiente. A vazão é a média por configuração.}
+
+\destaque{Comparação com os slides.} A apresentação contou as reduções do UML sem os possíveis \emph{timeouts}, em média 34, 70, 136 e 229 por rodada, em ordem crescente de perda. O WSL2 registrou 32,6, 70,0, 135,6 e 207,6 pelo mesmo tipo de contagem, com detector próprio. No último ponto, somar os 17,4 possíveis \emph{timeouts} por rodada explica o total de 225. No ajuste complementar do UML, a inclinação de $-0{,}524$ usou a razão entre retransmissões do iperf3 e segmentos enviados estimados, uma medida distinta da contagem de cortes da janela.
+
+\destaque{Limitações.} A CPU média global variou de 15,77\% a 18,65\%. Uma CPU lógica chegou a 97,92\%. A leitura a cada segundo não descarta saturação breve. Houve lacunas de CPU na rep3 de $p=0{,}001$ e na rep2 de $p=0{,}02$. Em 12 rodadas, 21 intervalos da janela acima de 100 ms somaram 9,65 s (0,27\% do período útil). O maior durou 1,27 s. Mantivemos todas as rodadas, embora as lacunas possam ocultar reações.
+
+\questao{Quanto tempo de observação seria necessário?}
+Cada ponto reúne 900 s úteis, ou 9.000 RTTs nominais. Para observar 200 mil RTTs de 100 ms, como na referência de simulação, precisaríamos de 20.000 s por ponto (5 h 33 min 20 s), cerca de 22,2 vezes mais. Priorizaríamos a menor perda, onde há menos eventos e maior dispersão. Aumentar a frequência de amostragem detalha um ciclo, mas só prolongar ou repetir o experimento permite observar mais ciclos.
+
+\clearpage
+\input{bonus.tex}
+
+\clearpage
+\titulo{Conclusões e reprodução dos resultados}
+Nos dois ambientes, aumentar o buffer de 20 para 100 pacotes acrescentou cerca de 470 ms ao RTT médio, com vazão praticamente estável. Um corte proporcional preservou a injustiça imediata. Entre picos, os ciclos com redução conjunta e recuperação aditiva foram compatíveis com a contração prevista. Com perdas aleatórias, os dois ambientes seguiram a lei da raiz quadrada do Reno.
+
+\destaque{O que aprendemos com as duas implementações.} Ao uniformizar a análise com 100 pacotes, a diferença de RTT médio entre os ambientes ficou em 1,05 ms. Na Parte 4, duas formas de classificar os ciclos das mesmas cinco rodadas do WSL2 selecionaram 71 e 77 ciclos. Assim, para interpretar uma divergência, precisamos conferir tanto o intervalo de medição quanto a regra de seleção dos eventos.
+
+\questao{Como conferir as figuras e os números}
+Na raiz do projeto, após instalar as dependências do \texttt{README.md}, execute os comandos abaixo. Eles usam os dados fornecidos e dispensam novas coletas.
+{\small
+\begin{verbatim}
+./plot_all.sh --verificar
+./plot_all.sh
+python3 -m analises.analisar_p3
+python3 -m analises.ciclos_p4
+python3 -m analises.eventos_p5
+\end{verbatim}
+}
+O segundo comando gera 21 gráficos a partir dos dados brutos do WSL2, incluindo os cinco obrigatórios e o diagrama de Chiu--Jain. Na integração \texttt{3e26768}, os 21 coincidiram pixel a pixel com as referências. Os módulos de ciclos e eventos regravam tabelas em \texttt{resultados/}.
+
+\destaque{Memórias de cálculo.} Os arquivos \path{relatorio/parte2.md} a \path{relatorio/parte5.md} detalham as contas e os filtros do WSL2. Para o UML, veja as seções em \path{uml/relatorio/secoes/} e as tabelas por rodada em \path{uml/ig_starter/resultados/}.
+
+Para novas medições, em um clone com Mininet configurado, execute separadamente \texttt{sudo ./run\_p2.sh}, \texttt{sudo ./run\_p4.sh} e \texttt{sudo ./run\_p5.sh}. A opção \texttt{--verificar} confere o ambiente. As coletas originais das Partes 4 e 5 registram os commits \texttt{cf096c3} e \texttt{9a4f5fe}.
+
+\destaque{Limites da reprodução no UML.} Preservamos o código, as figuras e as tabelas por rodada. Sem os dados brutos do UML, não é possível refazer a análise desde a coleta original. A figura 7 pode ser traçada a partir de \texttt{p4\_ciclos.csv}. A figura 3 é a original da apresentação. Para regenerá-la, falta a rep1 do UML com 100 pacotes. O README descreve os dois procedimentos.
+
+{\small
+\begin{verbatim}
+(cd uml/ig_starter && python3 -m pytest -q test_ig_metrics.py &&
+ python3 simula_aimd.py --skip-interpolation)
+\end{verbatim}
+}
+\input{contribuicao.tex}
+
+\destaque{Uso de inteligência artificial.} Utilizamos o ChatGPT e o Codex, da OpenAI, como apoio à escrita e à revisão de código, à interpretação das saídas dos experimentos e à redação e organização do relatório.
+
+\questao{Referências}
+{\small
+Enunciado e código \texttt{ig\_starter} da disciplina Redes de Computadores, IC/UFRJ, 2026.2.\par
+D.-M. Chiu e R. Jain. Analysis of the increase and decrease algorithms for congestion avoidance in computer networks. \emph{Computer Networks and ISDN Systems}, 17(1), 1989.\par
+M. Mathis, J. Semke, J. Mahdavi e T. Ott. The macroscopic behavior of the TCP congestion avoidance algorithm. \emph{ACM SIGCOMM CCR}, 27(3), 1997.\par
+D. Bansal e H. Balakrishnan. Binomial congestion control algorithms. \emph{IEEE INFOCOM}, 2001.\par}
+\end{document}

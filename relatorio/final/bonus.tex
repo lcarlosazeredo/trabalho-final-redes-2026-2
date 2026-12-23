@@ -1,0 +1,80 @@
+\titulo{6. Bônus}
+\label{sec:bonus}
+
+\questao{B3. Amplitude da ineficiência}
+
+No modelo sincronizado, a utilização projetada passa de $\rho=1$ para
+$\rho=\beta$ quando todos os fluxos reduzem a janela pelo mesmo fator.
+Como $I=n(\rho-\ln\rho-1)$ e $I(1)=0$, a amplitude prevista é
+$\Delta I=n(\beta-\ln\beta-1)$.
+
+{\centering\small
+\begin{tabular}{lccc}
+\hline
+Algoritmo & Fração retida $\beta$ & $\Delta I$ com $n=2$ & $\Delta I$ com $n=3$\\
+\hline
+Reno & $0{,}5$ & $0{,}3863$ & $0{,}5794$\\
+CUBIC & $0{,}7$ & $0{,}1133$ & $0{,}1700$\\
+\hline
+\end{tabular}
+\par}
+
+Ao passar de dois para três fluxos, a amplitude cresce 50\% para o
+mesmo $\beta$. Com a fração retida pelo CUBIC, a queda de utilização
+é menor e o salto previsto em $I$ também diminui. A conta descreve o
+instante do corte, sem impor ao CUBIC a evolução aditiva do Reno.
+
+\questao{B4. Verificação das métricas}
+
+Para $z_i=x_i/\mu_i$, a função \texttt{unfairness} calcula
+$n(\ln\bar z-\overline{\ln z})$. Como $\overline{\ln z}$ é o logaritmo
+da média geométrica, obtemos a expressão do Apêndice A.
+A função \texttt{inefficiency} usa $\rho=\bar z\sum_i\mu_i/c$ e a
+expressão de $I$ acima. A função \texttt{itakura\_saito} soma
+$r_i-\ln r_i-1$ com $r_i=x_i/y_i$.
+
+Em \texttt{test\_ig\_metrics.py}, para cada vetor de pesos
+$\mu=(1,1,1)$ e $\mu=(1,1/4,1/9)$, sorteamos 1.000 vetores positivos
+e capacidades positivas. Com $x^\star=c\mu/\sum_i\mu_i$, todos
+satisfizeram $|D_{\mathrm{IS}}(x\Vert x^\star)-U(x)-I(x)|<10^{-10}$.
+Em outros 1.000 sorteios, a diferença absoluta entre $U(\lambda x)$ e
+$U(x)$ também ficou abaixo de $10^{-10}$ para $\lambda>0$.
+
+\questao{B5. Expoentes da família binomial}
+
+Substituímos os parâmetros na relação $\alpha=k+\ell+1$ e usamos
+$\bar w\propto p^{-1/\alpha}$.
+
+{\centering\small
+\begin{tabular}{lcccc}
+\hline
+Protocolo & $k$ & $\ell$ & $\alpha$ & Dependência de $\bar w$ com $p$\\
+\hline
+Reno & 0 & 1 & 2 & $p^{-1/2}$\\
+IIAD & 1 & 0 & 2 & $p^{-1/2}$\\
+SQRT & $1/2$ & $1/2$ & 2 & $p^{-1/2}$\\
+Binomial $(1,1)$ & 1 & 1 & 3 & $p^{-1/3}$\\
+\hline
+\end{tabular}
+\par}
+
+IIAD e SQRT têm a mesma sensibilidade à perda que o Reno. Se $p$
+quadruplica, o modelo prevê que a janela média dos três cai pela metade.
+Essa propriedade favorece a compatibilidade com o TCP. A igualdade de
+vazões ainda depende das constantes e dos RTTs. Entre os quatro, o
+binomial $(1,1)$ tem o maior $\alpha$ e, nesse sentido, aproxima-se
+mais do critério de justiça max-min.
+
+\questao{B6. Contração da injustiça no simulador}
+
+No item 3 de \texttt{simula\_aimd.py}, partimos de $x_0=(5,3,2)$,
+$c=10$ e pesos $(1,1/4,1/9)$. A injustiça caiu em todos os 16 ciclos.
+As duas primeiras razões $U_{m+1}/U_m$ foram $0{,}329$ e $0{,}302$.
+A última foi $0{,}250005$.
+
+O mapa entre picos é $x_{m+1}=\beta x_m+(1-\beta)x^\star$.
+Portanto, o desvio em relação ao ótimo é multiplicado por $\beta$
+a cada ciclo. No início, as janelas estão longe das proporções
+ótimas e os termos de ordem superior de $U$ ainda pesam. Perto do
+ótimo, a parte quadrática domina. Reduzir o desvio à metade passa
+então a reduzir a injustiça a aproximadamente um quarto.
