@@ -124,14 +124,22 @@ function stop(){
 }
 function seek(k){stop();t=clamp(Math.round(k),series.lo,series.hi);update()}
 function play(){
- if(t>=series.hi)t=series.lo;
- playing=true;setBtn('play','pause','Pausar');lastTick=performance.now();let tick=t;
+ const buffer=tab==='buffer';
+ const slider=$(buffer?'buffslider':'clock');
+ const hi=+slider.max;
+ let tick=+slider.value;
+ function render(k){
+  if(buffer)buffCursor(k);
+  else{t=k;update()}
+ }
+ if(tick>=hi){tick=+slider.min;render(tick)}
+ playing=true;setBtn('play','pause','Pausar');lastTick=performance.now();
  function step(now){
   if(!playing)return;
   tick+=Math.min(150,now-lastTick)*speed/10;lastTick=now;
-  const val=Math.min(series.hi,Math.floor(tick));
-  if(val!==t){t=val;update()}
-  if(t>=series.hi)stop();else runner=requestAnimationFrame(step);
+  const val=Math.min(hi,Math.floor(tick));
+  if(val!==+slider.value)render(val);
+  if(val>=hi)stop();else runner=requestAnimationFrame(step);
  }
  runner=requestAnimationFrame(step);
 }
@@ -246,9 +254,19 @@ function setupBuffer(){
  const p=dados[env].p2;
  $('labbody').innerHTML=chart('buff',mode==='rtt'?'Tempo de ida e volta':'Janela de congestionamento',legend(...qvals().map(q=>[q===20?purple:orange,q+' pacotes · rep'+p[q].rep])),'<div id="buffread"></div>')+
  `<div class="data"><h3>Médias por configuração</h3><table><thead><tr><th>Buffer</th><th>RTT</th><th>Vazão útil</th></tr></thead><tbody>${[20,100].map(q=>`<tr><th>${q} pacotes</th><td>${fmt(p[q].mean)} ms</td><td>${fmt(p[q].rate,4)} Mb/s</td></tr>`).join('')}</tbody></table><p>As médias usam ${p[20].n} rodadas por tamanho de fila. O gráfico mostra uma repetição de cada configuração.</p><p>Com a fila cheia, cada pacote adicional de 1.500 bytes acrescenta cerca de 8 ms de espera nesse enlace.</p></div>`;
- $('tools').innerHTML='<div class="controls">'+group('variable','Métrica',[['rtt','RTT'],['w','Janela']],mode)+group('filter','Buffer',[['both','Ambos'],['20','20 pacotes'],['100','100 pacotes']],which)+'</div><input type="range" id="buffslider" aria-label="Tempo em segundos" min="2000" max="19900" step="1" style="margin:16px 0 0">';
+ $('tools').innerHTML='<div class="controls">'+group('variable','Métrica',[['rtt','RTT'],['w','Janela']],mode)+group('filter','Buffer',[['both','Ambos'],['20','20 pacotes'],['100','100 pacotes']],which)+'</div>';
+ $('tools').insertAdjacentHTML('beforeend',`<div class="playback">
+  ${button('play','play',playing?'Pausar':'Reproduzir','play')}${button('reset','reset','Voltar ao início')}
+  <input type="range" id="buffslider" aria-label="Tempo em segundos" min="2000" max="19900" step="1">
+  <time id="timestamp"></time>
+  <label class="select"><select id="speed" aria-label="Velocidade">${[.25,.5,1,2,4,8].map(i=>`<option value="${i}">${String(i).replace('.',',')}×</option>`).join('')}</select><i>${icon('chev')}</i></label>
+ </div>`);
+ if(playing)setBtn('play','pause','Pausar');
+ $('play').onclick=()=>playing?stop():play();
+ $('reset').onclick=()=>{stop();buffCursor(+$('buffslider').min)};
+ $('speed').value=speed;$('speed').onchange=e=>{speed=+e.target.value};
  bindGroup('variable',v=>{mode=v;setupBuffer();drawBuffer()});bindGroup('filter',v=>{which=v;setupBuffer();drawBuffer()});
- $('buffslider').oninput=e=>buffCursor(+e.target.value);
+ $('buffslider').oninput=e=>{stop();buffCursor(+e.target.value)};
  $('story').innerHTML=`<strong>RTT ${fmt(p[100].mean/p[20].mean,2)} vezes maior.</strong> Com cinco vezes mais espaço na fila, a vazão útil mudou só ${fmt(Math.abs(100*(p[100].rate/p[20].rate-1)),2)}%. Os pacotes esperaram mais para atravessar o mesmo gargalo.`;
  $('explain').innerHTML='<p>O RTT mede o tempo de ida e volta de um pacote de teste. A janela limita quantos pacotes podem estar em trânsito. Quando a fila cresce, o RTT sobe mesmo que o caminho físico permaneça igual. Esse atraso causado por uma fila excessiva é o bufferbloat.</p><p>Os traços exibem do segundo 20 ao 199. O cursor usa a última resposta de ping disponível e a janela segue a grade de 10 ms. As médias da tabela seguem o recorte comum do relatório. Na série de 100 pacotes do WSL2, as repetições 1 e 2 foram excluídas por anomalias de relógio.</p>';
  $('source').textContent=env+' · 1 fluxo · 1,5 Mb/s · RTT base de 20 ms';
@@ -260,7 +278,7 @@ function drawBuffer(){
  const max=Math.max(...data.map(a=>Math.max(...a.map(v=>v[1]))));
  const step=rtt?(max>300?200:50):(max>40?20:5);
  const g=graph('buff',[2000,6500,11000,15500,19900],ticks(Math.ceil(max/step)*step,step),'Tempo (s)',rtt?'RTT (ms)':'Janela (pacotes)',v=>String(v/100));
- g.show(qvals().map(q=>trace(g,p[q][mode],1,q===20?purple:orange,!rtt,1.65)).join(''),v=>buffCursor(Math.round(v)),true);
+ g.show(qvals().map(q=>trace(g,p[q][mode],1,q===20?purple:orange,!rtt,1.65)).join(''),v=>{if(!playing)buffCursor(Math.round(v))},true);
  buffCursor(bufferT);
 }
 function at(list,k){
@@ -269,6 +287,7 @@ function at(list,k){
  return a?list[a-1][1]:null;
 }
 function buffCursor(k){
+ $('timestamp').innerHTML=fmt(k/100)+' s<span> / 199 s</span>';
  bufferT=k;$('buffslider').value=k;$('buffslider').setAttribute('aria-valuetext',fmt(k/100)+' segundos');
  const spots=[],shown=[['Instante',fmt(k/100)+' s']];
  for(const q of qvals()){
