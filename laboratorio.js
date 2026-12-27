@@ -46,12 +46,13 @@ const names={
  decomp:['Parte 4 · Geometria da informação','Justiça e eficiência','Observe como a desigualdade entre os fluxos e a utilização da capacidade contribuem para a divergência total.'],
  mathis:['Parte 5 · Perda aleatória','Lei de Mathis','Como a janela média de um fluxo Reno responde quando a probabilidade de perda aumenta cem vezes?']
 };
-let tab='chiu',env='WSL2',rep=4,t=3343,speed=1,playing=false,runner,lastTick,expanded=false,mode='rtt',which='both',point=0,theory=true,fit=true;
+// Uma repetição por ambiente. O tempo da Parte 4 é comum aos dois painéis.
+const repPorAmbiente={WSL2:4,UML:4};
+let tab='chiu',env='WSL2',t=3343,speed=1,playing=false,runner,lastTick,expanded=false,mode='rtt',which='both',point=0,theory=true,fit=true;
 let series,values,maxW,rows,bufferT=4200,axisMap={},lastFocus;
 const cap=100+1e7*.04/12000;
-function series4(){
+function series4(rep){
   series=dados[env].p4[rep]; const {lo,hi,a,b}=series;
-  t=clamp(t,lo,hi);
   values=[];maxW=140;
   let i=0,j=0;
   for(let k=lo;k<=hi;k++){
@@ -68,8 +69,8 @@ function bindGroup(key,fn){
  all('[data-'+key+']').forEach(b=>b.onclick=()=>fn(b.dataset[key]));
 }
 bindGroup('tab',x=>{stop();tab=x;setup()});
-bindGroup('env',x=>{stop();env=x;if(!dados[env].p4[rep])rep=4;setup()});
-$('rep').onchange=e=>{stop();rep=Number(e.target.value);setup()};
+bindGroup('env',x=>{stop();env=x;setup()});
+$('rep').onchange=e=>{stop();repPorAmbiente[env]=Number(e.target.value);setup()};
 function setExpanded(v){
  expanded=v;
  if(v){lastFocus=document.activeElement;menu(false)}
@@ -84,6 +85,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(expanded)setExpa
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
 let rAF;addEventListener('resize',()=>{cancelAnimationFrame(rAF);rAF=requestAnimationFrame(draw)});
 function setup(){
+ const rep=repPorAmbiente[env];
  axisMap={};const two=tab==='chiu'||tab==='decomp';
  for(const b of all('[data-tab]'))b.setAttribute('aria-pressed',b.dataset.tab===tab);
  for(const b of all('[data-env]'))b.setAttribute('aria-pressed',b.dataset.env===env);
@@ -98,7 +100,7 @@ function setup(){
  $('files').href=repo+path;
  const signals=legend([purple,'Fluxo 1'],[orange,'Fluxo 2']);
  if(two){
-   series4();
+   series4(rep);
    const left=tab==='chiu'?chart('phase','Espaço de alocações',legend([purple,'Trajetória'],[teal,'Justiça',1],[orange,'Eficiência',1])):chart('divergence','Divergência ao longo do tempo',legend([purple,'Injustiça U'],[orange,'Ineficiência I'],[teal,'Total D']));
    body.innerHTML=left+chart('signal','Janelas de congestionamento',signals,'<div id="live"></div>');
    $('tools').innerHTML=`<div class="playback">${button('play','play','Reproduzir','play')}${button('reset','reset','Voltar ao início')}${button('previous','prev','Pico anterior')}${button('next','next','Próximo pico')}<input type="range" id="clock" aria-label="Instante em segundos" min="${series.lo}" max="${series.hi}" step="1" value="${t}"><time id="timestamp"></time><label class="select"><select id="speed" aria-label="Velocidade">${[.25,.5,1,2,4,8].map(i=>`<option value="${i}">${String(i).replace('.',',')}×</option>`).join('')}</select><i>${icon('chev')}</i></label></div>`;
@@ -138,7 +140,7 @@ function play(){
   if(!playing)return;
   tick+=Math.min(150,now-lastTick)*speed/10;lastTick=now;
   const val=Math.min(hi,Math.floor(tick));
-  if(val!==+slider.value)render(val);
+  if(val!==(buffer?bufferT:t))render(val);
   if(val>=hi)stop();else runner=requestAnimationFrame(step);
  }
  runner=requestAnimationFrame(step);
@@ -226,12 +228,14 @@ function cursor(g,x,spots){
  return line(px,T,px,B,'#404862',1.2,'4 3')+spots.map(([y,c])=>dot(px,Y(y),c,4.7)).join('');
 }
 function update(){
- const {lo,hi}=series,[k,x,y,u,v,d]=values[t-lo];
+ // Os dois fluxos nem sempre começam a ser observados no mesmo instante.
+ // Preserve t ao trocar de rodada, mesmo fora da faixa disponível.
+ const {lo,hi}=series,[k,x,y,u,v,d]=values[clamp(t,lo,hi)-lo];
  $('clock').value=k;
  $('clock').setAttribute('aria-valuetext',fmt(k/100)+' segundos');
  $('timestamp').innerHTML=fmt(k/100)+' s<span> / '+fmt(hi/100,0)+' s</span>';
- $('previous').disabled=t<=lo;$('next').disabled=t>=hi;
- $('signalOverlay').innerHTML=cursor(axisMap.signal,t,[[x,purple],[y,orange]]);
+ $('previous').disabled=k<=lo;$('next').disabled=k>=hi;
+ $('signalOverlay').innerHTML=cursor(axisMap.signal,k,[[x,purple],[y,orange]]);
  if(tab==='chiu'){
    const g=axisMap.phase,{X,Y}=g;
    let route='';
@@ -239,13 +243,17 @@ function update(){
    $('phaseOverlay').innerHTML=path(route,purple,2,'opacity=".78"')+dot(X(values[0][1]),Y(values[0][2]),ink,4)+`<circle cx="${X(x)}" cy="${Y(y)}" r="13" fill="#6551ed" fill-opacity=".2"/>`+dot(X(x),Y(y),purple,6.2);
    $('live').innerHTML=readings(['Fluxo 1 (pac.)',x,purple],['Fluxo 2 (pac.)',y,orange],['Injustiça U',fmt(u,5)]);
  }else{
-   $('divergenceOverlay').innerHTML=cursor(axisMap.divergence,t,[[d,teal],[v,orange],[u,purple]]);
+   $('divergenceOverlay').innerHTML=cursor(axisMap.divergence,k,[[d,teal],[v,orange],[u,purple]]);
    $('live').innerHTML=readings(['Injustiça U',fmt(u,5),purple],['Ineficiência I',fmt(v,5),orange],['Total D',fmt(d,5),teal]);
  }
  const gap=series.gaps.some(([a,b])=>a<k/100&&b>k/100);
  const phase=x===y?'As duas janelas são iguais.':`O fluxo ${x>y?1:2} tem ${Math.abs(x-y)} pacote${Math.abs(x-y)>1?'s':''} a mais na janela.`;
  const note=tab==='chiu'?`${phase} Somadas, as janelas chegam a ${x+y} pacotes. O modelo prevê 133,33 com a fila cheia.`:
  `D = U + I. ${x===y?'A injustiça é zero e a divergência vem toda da ineficiência.':`A ${u>v?'injustiça':'ineficiência'} representa ${fmt(100*Math.max(u,v)/d,1)}% da divergência neste instante.`}`;
+ if(k!==t){
+  $('story').innerHTML=`<strong>${fmt(t/100)} s fora da faixa desta repetição.</strong> Mostrando a amostra mais próxima, em ${fmt(k/100)} s.`;
+  return;
+ }
  $('story').innerHTML=gap?'<strong>Lacuna de coleta.</strong> Os valores exibidos repetem a última leitura disponível.':'<strong>'+fmt(t/100)+' s &nbsp;·&nbsp; </strong>'+note;
 }
 
@@ -257,18 +265,24 @@ function setupBuffer(){
  $('tools').innerHTML='<div class="controls">'+group('variable','Métrica',[['rtt','RTT'],['w','Janela']],mode)+group('filter','Buffer',[['both','Ambos'],['20','20 pacotes'],['100','100 pacotes']],which)+'</div>';
  $('tools').insertAdjacentHTML('beforeend',`<div class="playback">
   ${button('play','play',playing?'Pausar':'Reproduzir','play')}${button('reset','reset','Voltar ao início')}
+  ${button('previous','prev','Recuar 5 segundos')}${button('next','next','Avançar 5 segundos')}
   <input type="range" id="buffslider" aria-label="Tempo em segundos" min="2000" max="19900" step="1">
   <time id="timestamp"></time>
   <label class="select"><select id="speed" aria-label="Velocidade">${[.25,.5,1,2,4,8].map(i=>`<option value="${i}">${String(i).replace('.',',')}×</option>`).join('')}</select><i>${icon('chev')}</i></label>
  </div>`);
  if(playing)setBtn('play','pause','Pausar');
  $('play').onclick=()=>playing?stop():play();
- $('reset').onclick=()=>{stop();buffCursor(+$('buffslider').min)};
+ const slider=$('buffslider');
+ const seekBuffer=k=>{stop();buffCursor(clamp(k,+slider.min,+slider.max))};
+ $('reset').onclick=()=>seekBuffer(+slider.min);
+ // O tempo da barra é medido em centésimos de segundo.
+ $('previous').onclick=()=>seekBuffer(bufferT-500);
+ $('next').onclick=()=>seekBuffer(bufferT+500);
  $('speed').value=speed;$('speed').onchange=e=>{speed=+e.target.value};
  bindGroup('variable',v=>{mode=v;setupBuffer();drawBuffer()});bindGroup('filter',v=>{which=v;setupBuffer();drawBuffer()});
- $('buffslider').oninput=e=>{stop();buffCursor(+e.target.value)};
+ slider.oninput=()=>seekBuffer(+slider.value);
  $('story').innerHTML=`<strong>RTT ${fmt(p[100].mean/p[20].mean,2)} vezes maior.</strong> Com cinco vezes mais espaço na fila, a vazão útil mudou só ${fmt(Math.abs(100*(p[100].rate/p[20].rate-1)),2)}%. Os pacotes esperaram mais para atravessar o mesmo gargalo.`;
- $('explain').innerHTML='<p>O RTT mede o tempo de ida e volta de um pacote de teste. A janela limita quantos pacotes podem estar em trânsito. Quando a fila cresce, o RTT sobe mesmo que o caminho físico permaneça igual. Esse atraso causado por uma fila excessiva é o bufferbloat.</p><p>Os traços exibem do segundo 20 ao 199. O cursor usa a última resposta de ping disponível e a janela segue a grade de 10 ms. As médias da tabela seguem o recorte comum do relatório. Na série de 100 pacotes do WSL2, as repetições 1 e 2 foram excluídas por anomalias de relógio.</p>';
+ $('explain').innerHTML='<p>O RTT mede o tempo de ida e volta de um pacote de teste. A janela limita quantos pacotes podem estar em trânsito. Quando a fila cresce, o RTT sobe mesmo que o caminho físico permaneça igual. Esse atraso causado por uma fila excessiva é o bufferbloat.</p><p>Os traços vão de 20 a 199 s. As setas recuam ou avançam 5 s e pausam a reprodução. O cursor usa a última resposta de ping disponível e a janela segue a grade de 10 ms. As médias da tabela seguem o recorte comum do relatório. Na série de 100 pacotes do WSL2, as repetições 1 e 2 foram excluídas por anomalias de relógio.</p>';
  $('source').textContent=env+' · 1 fluxo · 1,5 Mb/s · RTT base de 20 ms';
 }
 function qvals(){return [20,100].filter(q=>which==='both'||which===String(q))}
@@ -287,8 +301,11 @@ function at(list,k){
  return a?list[a-1][1]:null;
 }
 function buffCursor(k){
+ const slider=$('buffslider');
+ $('previous').disabled=k<=+slider.min;
+ $('next').disabled=k>=+slider.max;
  $('timestamp').innerHTML=fmt(k/100)+' s<span> / 199 s</span>';
- bufferT=k;$('buffslider').value=k;$('buffslider').setAttribute('aria-valuetext',fmt(k/100)+' segundos');
+ bufferT=k;slider.value=k;slider.setAttribute('aria-valuetext',fmt(k/100)+' segundos');
  const spots=[],shown=[['Instante',fmt(k/100)+' s']];
  for(const q of qvals()){
   const v=at(dados[env].p2[q][mode],k),c=q===20?purple:orange;
@@ -339,7 +356,7 @@ $('download').onclick=()=>{
  }
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([csv.map(r=>r.join(',')).join('\n')+'\n'],{type:'text/csv;charset=utf-8'}));
- a.download='reno-'+env+'-'+tab+(tab==='mathis'?'':tab==='buffer'?'-'+mode+'-'+which:'-rep'+rep)+'.csv';
+ a.download='reno-'+env+'-'+tab+(tab==='mathis'?'':tab==='buffer'?'-'+mode+'-'+which:'-rep'+repPorAmbiente[env])+'.csv';
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 };
 setup();nav();
